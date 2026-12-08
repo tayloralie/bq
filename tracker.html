@@ -222,6 +222,15 @@ html.tv #calgrid .cd{min-height:44px}
 .stat span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .verd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ran{font-size:13px;font-weight:600}
+.compact{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.compact b{font-family:var(--disp);font-weight:400;font-size:18px}
+.run.done .compact .pill.on{background:var(--card)}
+.more>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);list-style:none;display:inline-block}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"+ Log this run"}.run.done .more>summary::after{content:"+ Full recap and edit"}
+.more[open]>summary::after{content:"– Hide"}.run.done .more[open]>summary::after{content:"– Hide recap"}
+.morebody{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.rbody{gap:6px!important}
 .ed summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);list-style:none;display:inline-block;padding:2px 0}
 .ed summary::-webkit-details-marker{display:none}
 .ed summary::before{content:"+ "}.ed[open] summary::before{content:"– "}
@@ -327,7 +336,7 @@ var NOW=Math.min(19,Math.max(0,Math.floor((today()-START)/(7*DAY))));
 
 // Pace verdicts: easy days are flagged when too quick, workouts when off the target zone.
 function judge(p,z,quality){var lo=Z[z][1],hi=Z[z][2];
- if(p<lo-3)return['fast',quality?'Hot · '+pace(lo-p)+' fast':'Too quick · ease up '+pace(lo-p)];
+ if(p<lo-3)return['fast',quality?'🔥 Hot · '+pace(lo-p)+' fast':'Too quick · ease up '+pace(lo-p)];
  if(p>hi+3)return quality?['slow',pace(p-hi)+' off pace']:['soft','Extra easy · '+pace(p-hi)+' slow'];
  return['on','On target']}
 function isQ(z){return'SMTKX'.indexOf(z)>=0}
@@ -338,8 +347,8 @@ function target(run){var z=run[2]||run[3];if(!z)return'Comfortably hard, no pace
 
 // Mile-by-mile verdicts against the run's target.
 function mileClass(p,run){var z=run[2],s=run[3];
- if(z){var j=judge(p,z,isQ(z))[0];return[j,{on:'on target',fast:'hot',soft:'easy',slow:'off pace'}[j]]}
- if(s){if(p<Z[s][1]-3)return['fast','hot'];if(p<=Z[s][2]+3)return['on',Z[s][0].toLowerCase()];return['todo','easy']}
+ if(z){var j=judge(p,z,isQ(z))[0];return[j,{on:'on target',fast:'🔥 hot',soft:'easy',slow:'off pace'}[j]]}
+ if(s){if(p<Z[s][1]-3)return['fast','🔥 hot'];if(p<=Z[s][2]+3)return['on',Z[s][0].toLowerCase()];return['todo','easy']}
  return['todo','']}
 function splitList(e){if(!e||!e.sp||!e.sp.m)return[];var a=e.sp.m.map(function(s,i){return{n:String(i+1),p:s}});if(e.sp.l&&e.sp.l[0]>=0.2)a.push({n:'+'+e.sp.l[0],p:e.sp.l[1]/e.sp.l[0],part:1});return a}
 function splitSummary(w,r){var run=P[w][r],L=splitList(state.log[w+'-'+r]).filter(function(x){return!x.part}),g=[],out=[];
@@ -362,19 +371,24 @@ function outHTML(w,r){var run=P[w][r],e=state.log[w+'-'+r]||{},h='',pills='';
  if(run[3]){if(e.seg){var k=judge(e.seg,run[3],true);pills+='<span class="pill '+k[0]+'">'+Z[run[3]][0]+' '+pace(e.seg)+' · '+k[1]+'</span>'}else pills+='<span class="pill todo">Add work pace</span>'}
  if(e.d&&e.d!==iso(sched(w,r))){var dp=dayParts(ms(e.d));pills+='<span class="mute ran">Ran '+dp[0]+', '+dp[1]+'</span>'}
  return h+'<div class="verd">'+pills+'</div>'}
+function compactHTML(w,r){var run=P[w][r],e=state.log[w+'-'+r]||{};if(!e.mi)return'<span class="mute">Not run yet</span>';
+ var h='<b>'+r1(e.mi)+' mi</b>',j=null;if(e.t){h+='<b>'+pace(e.t/e.mi)+'/mi</b>';if(run[2])j=judge(e.t/e.mi,run[2],isQ(run[2]))}
+ if(!j&&run[3]&&e.seg)j=judge(e.seg,run[3],true);return h+(j?'<span class="pill '+j[0]+'">'+j[1]+'</span>':'')}
 function rowHTML(w,r){var run=P[w][r],k=w+'-'+r,e=state.log[k]||{},lo=iso(START+w*7*DAY),hi=iso(START+w*7*DAY+6*DAY),dp=dayParts(sched(w,r));
  return'<article class="run'+(e.mi?' done':'')+'" id="run'+k+'"><div class="day"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
  '<div class="plan"><b>'+esc(run[0])+'</b><span>Target: '+esc(target(run))+'</span></div>'+
+ '<div class="compact" id="c'+k+'">'+compactHTML(w,r)+'</div>'+
+ '<details class="more" id="more'+k+'"><summary></summary><div class="morebody">'+
  '<div class="out" id="o'+k+'">'+outHTML(w,r)+'</div>'+
  '<div class="splits" id="p'+k+'">'+splitsHTML(w,r)+'</div>'+
- '<details class="ed"><summary>Log or edit this run</summary><div class="edgrid">'+
+ '<details class="ed"'+(e.mi?'':' open')+'><summary>Log or edit this run</summary><div class="edgrid">'+
  '<label>Date<input type="date" id="d'+k+'" data-k="'+k+'" data-f="d" min="'+lo+'" max="'+hi+'" value="'+esc(e.d||'')+'"></label>'+
  '<label>Miles<input id="m'+k+'" data-k="'+k+'" data-f="mi" inputmode="decimal" placeholder="'+run[1]+'" value="'+esc(e.mi||'')+'"></label>'+
  '<label>Time<input id="t'+k+'" data-k="'+k+'" data-f="t" placeholder="h:mm:ss" value="'+(e.t?dur(e.t):'')+'"></label>'+
  (run[3]?'<label>Work pace<input id="s'+k+'" data-k="'+k+'" data-f="seg" placeholder="'+pace(Z[run[3]][1])+'" value="'+(e.seg?pace(e.seg):'')+'"></label>':'')+
  '<label class="wide">Mile splits<input id="q'+k+'" data-k="'+k+'" data-f="sp" placeholder="8:20 8:25 8:31 …" value="'+(e.sp&&e.sp.m?e.sp.m.map(pace).join(' '):'')+'"></label>'+
  '<label class="wide">Notes<input id="n'+k+'" data-k="'+k+'" data-f="n" placeholder="How it felt, weather, heart rate" value="'+esc(e.n||'')+'"></label>'+
- '</div></details></div></article>'}
+ '</div></details></div></details></div></article>'}
 function extraHTML(w,i){var e=state.extra[w][i],k=w+'-'+i,dp=e.d?dayParts(ms(e.d)):['Bonus',''];
  return'<article class="run bonus'+(e.mi?' done':'')+'"><div class="day"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
  '<div class="plan"><b>Bonus run</b><span>'+(e.n?esc(e.n):'Not on the plan')+'</span></div>'+
@@ -434,7 +448,7 @@ function renderCal(){var t=new Date(today()),lo=2026*12+11,hi=2027*12+3;
     c='<button type="button" class="cr z'+(z||'H')+(e&&e.mi?' did':'')+'" data-go="'+w+'-'+r+'" title="'+esc(run[0]+' · '+target(run))+'">'+(e&&e.mi?'✓ ':'')+run[1]+'<span class="lg"> mi</span><small><span class="lg">'+esc(zs[0])+(z?' · '+pace(Z[z][1])+'–'+pace(Z[z][2]):'')+'</span><span class="sm">'+esc(zs[1])+'</span></small></button>'}
    h+='<div class="cd'+(dt.getUTCMonth()!==m?' out':'')+(id===tod?' today':'')+'"><span>'+dt.getUTCDate()+'</span>'+c+'</div>'}}
  $('calgrid').innerHTML=h}
-function goRun(k){var el=$('run'+k);if(!el)return;if(TV)location.hash='log';el.closest('details').open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}
+function goRun(k){var el=$('run'+k);if(!el)return;if(TV)location.hash='log';el.closest('details.wk').open=true;$('more'+k).open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}
 $('calgrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(b)goRun(b.dataset.go)});
 // Recap of the most recently completed planned run.
 function renderLast(){var best=null,k;
@@ -566,7 +580,7 @@ $('weeks').addEventListener('change',function(ev){var el=ev.target,f=el.dataset.
  var k=el.dataset.k||el.dataset.x;if(!k)return;var w=+k.split('-')[0],i=+k.split('-')[1];
  var e=el.dataset.k?(state.log[k]=state.log[k]||{}):state.extra[w][i],was=el.dataset.k?$('o'+k).querySelectorAll('.pill.on').length:0;
  if(f==='sp'){var sp=v.split(/[\s,]+/).map(parseT).filter(Boolean);e.sp=sp.length?{m:sp,l:null}:null;el.value=sp.map(pace).join(' ')}else if(f==='mi'){var n=parseFloat(v);e.mi=n>0?n:null}else if(f==='t'||f==='seg'){e[f]=parseT(v);if(v&&!e[f]){el.value='';el.placeholder='Use h:mm:ss'}else if(e[f])el.value=f==='t'?dur(e[f]):pace(e[f])}else e[f]=v||null;
- if(el.dataset.k){if(!e.d&&!e.mi&&!e.t&&!e.seg&&!e.n&&!e.sp)delete state.log[k];$('o'+k).innerHTML=outHTML(w,i);$('p'+k).innerHTML=splitsHTML(w,i);$('run'+k).classList.toggle('done',!!e.mi);if($('o'+k).querySelectorAll('.pill.on').length>was)toast(['Right on target. Nice work.','Nailed the pace.','Dialed in. That is how it is done.'][Math.floor(Math.random()*3)])}else $('runs'+w).innerHTML=runsHTML(w);
+ if(el.dataset.k){if(!e.d&&!e.mi&&!e.t&&!e.seg&&!e.n&&!e.sp)delete state.log[k];$('o'+k).innerHTML=outHTML(w,i);$('c'+k).innerHTML=compactHTML(w,i);$('p'+k).innerHTML=splitsHTML(w,i);$('run'+k).classList.toggle('done',!!e.mi);if($('o'+k).querySelectorAll('.pill.on').length>was)toast(['Right on target. Nice work.','Nailed the pace.','Dialed in. That is how it is done.'][Math.floor(Math.random()*3)])}else $('runs'+w).innerHTML=runsHTML(w);
  headUpdate(w);touch()});
 $('weeks').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var w;
  if(b.dataset.add){w=+b.dataset.add;(state.extra[w]=state.extra[w]||[]).push({d:null,mi:null,t:null})}
