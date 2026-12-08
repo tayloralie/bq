@@ -51,6 +51,17 @@ button:hover{border-color:var(--accent)}
 
 <style>
 #nextrun{border:2.5px solid var(--sun);display:flex;flex-direction:column;gap:14px}
+#lastrun{border:2.5px solid var(--good);background:var(--goodbg);display:flex;flex-direction:column;gap:14px}
+#lastrun h2{font-size:30px;margin:4px 0 2px}
+#lastrun p{margin:0;color:var(--mute);font-weight:600}
+#lastrun .eyebrow2{color:var(--good)}
+#lastrun .stat,#lastrun .pill.on{background:var(--card)}
+#lastrun .sp .pill.on{background:var(--goodbg)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0}
+.facts div{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 12px}
+.facts dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.facts dd{margin:0;font-weight:700}
+.lrnote{font-style:italic}
 .eyebrow2{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--accent)}
 #nextrun h2{font-size:30px;margin:4px 0 2px}
 #nextrun p{margin:0;color:var(--mute);font-weight:600}
@@ -61,6 +72,7 @@ button:hover{border-color:var(--accent)}
 .nx span{font-size:13px;font-weight:600;color:var(--mute)}
 .nx.hot{background:var(--sun);border-color:var(--sun);color:#101a3a}.nx.hot span{color:#3b3410}
 </style>
+<section class="card edit" id="lastrun" hidden></section>
 <section class="card edit" id="nextrun"></section>
 
 <style>
@@ -128,19 +140,19 @@ html.tv #calgrid .cd{min-height:44px}
 .cd.out{opacity:.45}.cd.today{border-color:var(--accent);border-width:2.5px}
 .cd>span{font-size:11px;font-weight:600;color:var(--mute)}
 .cr{display:block;width:100%;text-align:left;cursor:pointer;border:1.5px solid transparent;border-radius:6px;padding:2px 4px;font-size:12px;font-weight:700;line-height:1.2;overflow:hidden;color:#101a3a}
-.cr.did{opacity:.6}
+.cr.did{background:var(--goodbg)!important;color:var(--good)!important;border-color:var(--good)!important}
 .cw small{display:block;font-size:10px;font-weight:600}
 .cr small{display:block;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr.zE,.cr.zR{background:var(--bg);border-color:var(--line);color:var(--ink)}.cr.zL{background:#cfe0ff}.cr.zS{background:#8fb0f5}.cr.zT,.cr.zH{background:#3f6ad8;color:#fff}.cr.zK{background:#0f2466;color:#fff}.cr.zM,.cr.zX{background:var(--sun)}
 .calkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mute)}
 .calkey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-@media (max-width:640px){#calgrid{grid-template-columns:26px repeat(7,minmax(0,1fr));gap:3px}.cr small .lg{display:none}.cd{padding:2px}}
-@media (min-width:641px){.cr small .sm{display:none}}
+@media (max-width:640px){#calgrid{grid-template-columns:26px repeat(7,minmax(0,1fr));gap:3px}.cr .lg{display:none}.cd{padding:2px}}
+@media (min-width:641px){.cr .sm{display:none}}
 </style>
 <section class="card" id="calcard">
 <div class="cardhead"><h2>Training plan</h2><div class="calnav"><button type="button" id="calprev" aria-label="Previous month">‹</button><b id="calmonth"></b><button type="button" id="calnext" aria-label="Next month">›</button></div></div>
 <div id="calgrid"></div>
-<div class="calkey"><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Easy or recovery</span><span><i style="background:#cfe0ff"></i>Long run</span><span><i style="background:#8fb0f5"></i>Steady</span><span><i style="background:var(--sun)"></i>Marathon pace</span><span><i style="background:#3f6ad8"></i>Threshold or hard</span><span><i style="background:#0f2466"></i>10k intervals</span><span>✓ done · tap a run to open it</span></div>
+<div class="calkey"><span><i style="background:var(--bg);border:1px solid var(--line)"></i>Easy or recovery</span><span><i style="background:#cfe0ff"></i>Long run</span><span><i style="background:#8fb0f5"></i>Steady</span><span><i style="background:var(--sun)"></i>Marathon pace</span><span><i style="background:#3f6ad8"></i>Threshold or hard</span><span><i style="background:#0f2466"></i>10k intervals</span><span><i style="background:var(--goodbg);border:1px solid var(--good)"></i>✓ Completed</span><span>Tap a run to open it</span></div>
 </section>
 </div>
 
@@ -190,7 +202,12 @@ html.tv #calgrid .cd{min-height:44px}
 .run.done .day::after{content:"✓ Done";font-size:11px;font-weight:700;margin-top:4px}
 .run.done .stat,.run.done .pill.on{background:var(--card)}
 .splits{display:flex;flex-direction:column;gap:6px;min-width:0}.splits:empty{display:none}
-.chips{display:flex;flex-wrap:wrap;gap:5px}.sum{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.sp{border-collapse:collapse;width:100%;max-width:440px;font-size:14px;background:var(--card);border-radius:10px;overflow:hidden}
+.sp th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:5px 10px;border-bottom:1.5px solid var(--line)}
+.sp td{padding:4px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.sp tr:last-child td{border-bottom:0}
+.sp td:nth-child(3){font-weight:600}
+.run.done .sp .pill.on{background:var(--goodbg)}.sum{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .day{background:var(--pc);color:var(--pt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px;text-align:center}
 .day b{font-family:var(--disp);font-weight:400;font-size:22px;text-transform:uppercase;line-height:1}
 .day span{font-size:12px;font-weight:700}
@@ -218,7 +235,7 @@ html.tv #calgrid .cd{min-height:44px}
 .sx input{width:18px;height:18px;accent-color:var(--blue)}
 .sx button{margin-left:auto}
 .flag{padding:8px 16px;font-size:13px;color:var(--warn);background:var(--warnbg)}
-@media (max-width:760px){.wk>summary{grid-template-columns:44px 1fr auto 34px}.wbar{grid-column:1/-1;order:5}.run{grid-template-columns:58px minmax(0,1fr)}.day b{font-size:17px}.rbody{padding:10px 12px}.edgrid{grid-template-columns:1fr 1fr}.runs{padding:10px}}
+@media (max-width:760px){.wk>summary{grid-template-columns:44px 1fr auto 34px}.wbar{grid-column:1/-1;order:5}.run{grid-template-columns:58px minmax(0,1fr)}.day b{font-size:17px}.rbody{padding:10px 12px}.edgrid{grid-template-columns:1fr 1fr}.runs{padding:10px}.sp{font-size:13px}.sp th,.sp td{padding:4px 5px}.sp th{letter-spacing:0}.sp .pill{padding:2px 7px}}
 </style>
 <section class="edit"><h2>The 20 weeks</h2><div id="weeks"></div></section>
 
@@ -328,8 +345,11 @@ function splitList(e){if(!e||!e.sp||!e.sp.m)return[];var a=e.sp.m.map(function(s
 function splitSummary(w,r){var run=P[w][r],L=splitList(state.log[w+'-'+r]).filter(function(x){return!x.part}),g=[],out=[];
  L.forEach(function(x,i){var c=mileClass(x.p,run)[1],last=g[g.length-1];if(last&&last.c===c)last.b=i+1;else g.push({a:i+1,b:i+1,c:c})});
  g.forEach(function(x){if(x.c)out.push((x.a===x.b?'Mile '+x.a:'Miles '+x.a+'–'+x.b)+' '+x.c)});return out.join(' · ')}
+function mileDelta(p,run,cls){var z=run[2]||(cls!=='todo'?run[3]:null);if(!z)return'—';
+ if(p<Z[z][1])return'−'+pace(Z[z][1]-p);if(p>Z[z][2])return'+'+pace(p-Z[z][2]);return'in range'}
 function splitsHTML(w,r){var run=P[w][r],L=splitList(state.log[w+'-'+r]);if(!L.length)return'';
- return'<div class="chips">'+L.map(function(x){return'<span class="pill '+mileClass(x.p,run)[0]+'">'+x.n+' · '+pace(x.p)+'</span>'}).join('')+'</div><div class="sum">'+esc(splitSummary(w,r))+'</div>'}
+ return'<table class="sp"><thead><tr><th>Mile</th><th>Pace</th><th>+/− target</th><th>Result</th></tr></thead><tbody>'+L.map(function(x){var c=mileClass(x.p,run);
+  return'<tr><td>'+x.n+'</td><td><b>'+pace(x.p)+'</b></td><td>'+mileDelta(x.p,run,c[0])+'</td><td>'+(c[1]?'<span class="pill '+c[0]+'">'+c[1]+'</span>':'')+'</td></tr>'}).join('')+'</tbody></table><div class="sum">'+esc(splitSummary(w,r))+'</div>'}
 // The plan lists five runs a week without days, so they are scheduled Tue, Wed, Thu, Sat, Sun (long run and race on Sunday).
 var DAYS=[1,2,3,5,6],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function sched(w,r){return START+w*7*DAY+DAYS[r]*DAY}
@@ -396,7 +416,7 @@ function renderDash(){var s=stats(),days=Math.round((RACE-today())/DAY);
  $('bibnum').textContent=days>0?days:days===0?'GO':'✓';$('biblabel').textContent=days>0?'DAYS TO GO':days===0?'RACE DAY':'RACE RUN';
  var pct=Math.min(100,s.tot/s.planTot*100);$('roadfill').style.width=pct+'%';$('runner').style.left='max(22px, min(calc(100% - 22px), '+pct+'%))';
  $('roadtxt').textContent=r1(s.tot)+' of '+r1(s.planTot)+' miles banked · '+Math.round(pct)+'%';
- renderChart();renderCal();renderNext();renderTV();return{weeks:s.weeks}}
+ renderChart();renderCal();renderLast();renderNext();renderTV();return{weeks:s.weeks}}
 
 // Calendar: one row per plan week (Monday to Sunday), each logged run on its date with distance and pace zone.
 var ZS={R:['Recovery','R'],E:['Easy','E'],L:['Long easy','L'],S:['Steady','S'],M:['Marathon pace','MP'],T:['Threshold','T'],K:['10k','10k'],X:['Race','RACE']};
@@ -410,12 +430,27 @@ function renderCal(){var t=new Date(today()),lo=2026*12+11,hi=2027*12+3;
  for(var w=0;w<20;w++){var ws=START+w*7*DAY;if(ws+6*DAY<first||ws>last)continue;var pc=PC[Math.floor(w/4)];
   h+='<div class="cw" style="background:'+pc[0]+';color:'+pc[1]+'" title="Week '+(w+1)+': '+r1(planned(w))+' mi planned">W'+(w+1)+'<small>'+r1(planned(w))+'</small></div>';
   for(var d=0;d<7;d++){var ms0=ws+d*DAY,id=iso(ms0),dt=new Date(ms0),r=DAYS.indexOf(d),c='';
-   if(r>=0){var run=P[w][r],z=run[2]||run[3],e=state.log[w+'-'+r],zs=z?ZS[z]:['Hard effort','Hard'];
-    c='<button type="button" class="cr z'+(z||'H')+(e&&e.mi?' did':'')+'" data-go="'+w+'-'+r+'" title="'+esc(run[0]+' · '+target(run))+'">'+(e&&e.mi?'✓ ':'')+run[1]+' mi<small><span class="lg">'+esc(zs[0])+(z?' · '+pace(Z[z][1])+'–'+pace(Z[z][2]):'')+'</span><span class="sm">'+esc(zs[1])+'</span></small></button>'}
+   if(r>=0){var run=P[w][r],z=run[2]||run[3],e=state.log[w+'-'+r],zs=z?ZS[z]:['Hard effort','H'];
+    c='<button type="button" class="cr z'+(z||'H')+(e&&e.mi?' did':'')+'" data-go="'+w+'-'+r+'" title="'+esc(run[0]+' · '+target(run))+'">'+(e&&e.mi?'✓ ':'')+run[1]+'<span class="lg"> mi</span><small><span class="lg">'+esc(zs[0])+(z?' · '+pace(Z[z][1])+'–'+pace(Z[z][2]):'')+'</span><span class="sm">'+esc(zs[1])+'</span></small></button>'}
    h+='<div class="cd'+(dt.getUTCMonth()!==m?' out':'')+(id===tod?' today':'')+'"><span>'+dt.getUTCDate()+'</span>'+c+'</div>'}}
  $('calgrid').innerHTML=h}
 function goRun(k){var el=$('run'+k);if(!el)return;if(TV)location.hash='log';el.closest('details').open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}
 $('calgrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(b)goRun(b.dataset.go)});
+// Recap of the most recently completed planned run.
+function renderLast(){var best=null,k;
+ for(k in state.log){var e=state.log[k];if(!e.mi)continue;var p=k.split('-'),d=e.d||iso(sched(+p[0],+p[1]));if(!best||d>best.d||(d===best.d&&k>best.k))best={d:d,k:k,w:+p[0],r:+p[1],e:e}}
+ var el=$('lastrun');el.hidden=!best;if(!best)return;
+ var w=best.w,r=best.r,e=best.e,run=P[w][r],dp=dayParts(ms(best.d)),z=run[2]||run[3],L=splitList(e).filter(function(x){return!x.part}),facts=[],dm=Math.round((e.mi-run[1])*10)/10;
+ facts.push(['Planned',run[1]+' mi'+(dm?' ('+(dm>0?'+':'−')+Math.abs(dm)+' mi)':' (matched)')]);
+ if(z)facts.push([run[2]?'Target pace':'Work target',Z[z][0]+' '+pace(Z[z][1])+'–'+pace(Z[z][2])]);
+ if(run[2]&&e.t)facts.push(['Average vs target',mileDelta(e.t/e.mi,run,'on')]);
+ if(run[3]&&e.seg)facts.push(['Work pace',pace(e.seg)+' ('+mileDelta(e.seg,[0,0,run[3]],'on')+')']);
+ if(L.length>1){var f=L.reduce(function(a,b){return b.p<a.p?b:a}),s=L.reduce(function(a,b){return b.p>a.p?b:a});facts.push(['Fastest mile',pace(f.p)+' (mile '+f.n+')'],['Slowest mile',pace(s.p)+' (mile '+s.n+')'])}
+ if(run[2]&&L.length){var on=L.filter(function(x){return mileClass(x.p,run)[0]==='on'}).length;facts.push(['Miles on target',on+' of '+L.length])}
+ el.innerHTML='<div class="nxhead"><div><div class="eyebrow2">Last run recap · '+dp[0]+', '+dp[1]+'</div><h2>'+esc(run[0])+'</h2><p>Week '+(w+1)+' · '+PH[Math.floor(w/4)]+'</p></div><button type="button" data-go="'+w+'-'+r+'">Open this run</button></div>'+
+  '<div class="out">'+outHTML(w,r)+'</div>'+
+  '<dl class="facts">'+facts.map(function(x){return'<div><dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd></div>'}).join('')+'</dl>'+
+  '<div class="splits">'+splitsHTML(w,r)+'</div>'+(e.n?'<p class="lrnote">'+esc(e.n)+'</p>':'')}
 // The next unlogged run on the schedule, from today onward.
 function renderNext(){var t=today(),w,r,found=null;
  for(w=0;w<20&&!found;w++)for(r=0;r<5;r++){var e=state.log[w+'-'+r];if(sched(w,r)>=t&&!(e&&e.mi)){found=[w,r];break}}
@@ -425,6 +460,7 @@ function renderNext(){var t=today(),w,r,found=null;
  $('nextrun').innerHTML='<div class="nxhead"><div><div class="eyebrow2">Your next run · '+when+'</div><h2>'+esc(run[0])+'</h2><p>'+dp[0]+', '+dp[1]+' · Week '+(w+1)+' · '+PH[Math.floor(w/4)]+'</p></div><button type="button" data-go="'+w+'-'+r+'">Open this run</button></div>'+
   '<div class="nxrow"><div class="nx"><b>'+run[1]+' mi</b><span>distance</span></div>'+(z?'<div class="nx hot"><b>'+pace(Z[z][1])+'–'+pace(Z[z][2])+'</b><span>'+(run[2]?'target pace · ':'work pace · ')+Z[z][0].toLowerCase()+'</span></div>':'<div class="nx hot"><b>By feel</b><span>comfortably hard efforts</span></div>')+extra+'</div>'}
 $('nextrun').addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(b)goRun(b.dataset.go)});
+$('lastrun').addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(b)goRun(b.dataset.go)});
 $('calprev').addEventListener('click',function(){calM--;renderCal()});
 $('calnext').addEventListener('click',function(){calM++;renderCal()});
 // Display mode: a read-only wall view for a tablet, opened with #display.
