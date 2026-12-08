@@ -307,7 +307,7 @@ function runsHTML(w){var h='';for(var r=0;r<5;r++)h+=rowHTML(w,r);(state.extra[w
 // One small chart per week: each run's banked miles against its planned miles.
 function weekChart(w){var v=P[w].map(function(r,i){var e=state.log[w+'-'+i];return[r[1],e&&e.mi||0,'Run '+(i+1)]}),ex=0,mx=0;
  (state.extra[w]||[]).forEach(function(e){ex+=e.mi||0});if(ex)v.push([0,ex,'Bonus']);v.forEach(function(x){mx=Math.max(mx,x[0],x[1])});
- var W=560,H=64,T=18,step=W/v.length,bw=Math.min(64,step-20),h='';
+ var W=window.innerWidth<640?340:560,H=64,T=18,step=W/v.length,bw=Math.min(64,step-(W<400?14:20)),h='';
  v.forEach(function(x,i){var X=step*i+(step-bw)/2,ph=x[0]/mx*H,ah=x[1]/mx*H,top=Math.max(ph,ah);
   if(x[0])h+='<rect x="'+X+'" y="'+(T+H-ph)+'" width="'+bw+'" height="'+ph+'" rx="6" fill="var(--line)"/>';
   if(x[1])h+='<rect x="'+X+'" y="'+(T+H-ah)+'" width="'+bw+'" height="'+ah+'" rx="6" fill="var(--accent)"/>';
