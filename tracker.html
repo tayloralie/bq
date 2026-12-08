@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rachel's Eugene Marathon Tracker</title><meta name="claude:search" content="Road to Boston: a playful 20-week marathon training tracker for the 2027 Eugene Marathon with a 3:10 to 3:13 goal and a Boston qualifying target. Log each run and see pace against the plan's zones, a route progress bar from start to finish line, weekly mileage planned versus actual, a race-bib countdown, and a display mode that shows the countdown and this week's runs on a wall tablet. Blue and yellow race-day look. Also called a training log or BQ tracker."><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"><style id="css">
+/* Layout: a blue race-day hero with a bib countdown and a road-to-the-finish progress strip, then the BQ math, stats, badges, and one card per training week. Chunky poster display type over a clean geometric body. */
+:root{--bg:#f2f5fc;--card:#ffffff;--ink:#101a3a;--mute:#5b6788;--line:#dbe1f0;--blue:#1b3fae;--accent:#1b3fae;--sun:#ffcc1f;--coral:#f0503f;--good:#147a4b;--warn:#9a5b00;--bad:#b9342a;--goodbg:#dff5e9;--warnbg:#fff1c9;--badbg:#fde4e1;--disp:"Bowlby One","Arial Black",Impact,sans-serif;--body:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0b1126;--card:#141c38;--ink:#eef1fb;--mute:#9aa6c8;--line:#28335a;--accent:#8ea6ff;--good:#62d69b;--warn:#f5c35c;--bad:#ff9186;--goodbg:#12382a;--warnbg:#3d3110;--badbg:#44201d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1126;--card:#141c38;--ink:#eef1fb;--mute:#9aa6c8;--line:#28335a;--accent:#8ea6ff;--good:#62d69b;--warn:#f5c35c;--bad:#ff9186;--goodbg:#12382a;--warnbg:#3d3110;--badbg:#44201d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);font-variant-numeric:tabular-nums}
+#shell{max-width:1040px;margin:0 auto;padding:16px 16px 104px;display:flex;flex-direction:column;gap:22px}
+h1,h2{font-family:var(--disp);font-weight:400;text-wrap:balance;margin:0;line-height:1.05}
+h2{font-size:22px}
+input,button,select{font:inherit;color:inherit}
+input,select{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;width:100%;min-width:0}
+button{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px}
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="shell">
+<style>
+.hero{background:var(--blue);color:#fff;border-radius:26px;padding:26px 26px 22px;display:grid;grid-template-columns:1fr auto;gap:18px 28px;align-items:center;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border-radius:50%;background:var(--sun);opacity:.16}
+.eyebrow{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--sun)}
+.hero h1{font-size:clamp(40px,8vw,76px);color:var(--sun);margin:6px 0 10px;letter-spacing:.01em}
+.hero h1 span{color:#fff}
+.hero p{margin:0;max-width:46ch;font-size:17px;color:#dfe6ff}
+.bib{position:relative;background:#fff;color:#101a3a;border-radius:14px;width:190px;text-align:center;transform:rotate(3deg);box-shadow:0 10px 0 rgba(0,0,0,.18);overflow:hidden}
+.bib::before,.bib::after{content:"";position:absolute;top:9px;width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.bib::before{left:10px}.bib::after{right:10px}
+.bib small{display:block;font-weight:700;letter-spacing:.14em;font-size:11px;padding-top:12px;color:#5b6788}
+.bib b{display:block;font-family:var(--disp);font-weight:400;font-size:72px;line-height:1;padding:2px 0 8px}
+.bib em{display:block;font-style:normal;font-weight:700;letter-spacing:.2em;font-size:13px;background:var(--sun);padding:6px 0}
+.road{grid-column:1/-1;position:relative;margin-top:6px}
+.roadbar{position:relative;height:30px;border-radius:15px;background:#0f2a7c}
+.roadbar::after{content:"";position:absolute;left:14px;right:14px;top:14px;border-top:2px dashed rgba(255,255,255,.45)}
+#roadfill{position:absolute;left:0;top:0;bottom:0;border-radius:15px;background:var(--sun);width:0;min-width:30px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#runner{position:absolute;top:-13px;left:0;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;border:3px solid var(--sun);display:grid;place-items:center;font-size:22px;transition:left .8s cubic-bezier(.2,.8,.2,1);z-index:1}
+#runner span{display:block;transform:scaleX(-1)}
+.roadends{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;font-weight:600;color:#dfe6ff}
+.roadends b{color:var(--sun);font-weight:700}
+@media (max-width:640px){.hero{grid-template-columns:1fr;padding:22px 18px 18px}.bib{width:150px;transform:rotate(-3deg)}.bib b{font-size:56px}}
+</style>
+<header class="hero">
+<div><div class="eyebrow">Eugene Marathon · Sunday, April 25, 2027</div><h1>Road to <span>Boston</span></h1><p>Rachel's 20-week build. Run 3:10 to 3:13 on the Hayward Field finish and punch the ticket.</p></div>
+<div class="bib" aria-label="Countdown"><small id="biblabel">DAYS TO GO</small><b id="bibnum">–</b><em>RACHEL</em></div>
+<div class="road"><div class="roadbar"><div id="roadfill"></div><div id="runner" aria-hidden="true"><span>🏃‍♀️</span></div></div>
+<div class="roadends"><span>Start · Week 1</span><b id="roadtxt"></b><span>Finish · 26.2</span></div></div>
+</header>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-family:var(--disp);font-weight:400;font-size:30px;line-height:1.1;color:var(--accent)}
+.tile span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.tile small{color:var(--mute)}
+</style>
+<style>
+#tvside{display:flex;flex-direction:column;gap:22px}
+#tvweek h2{font-size:30px}
+.tvtop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.tvtop p{margin:4px 0 0;color:var(--mute);font-weight:600}
+.tvmiles{font-family:var(--disp);font-size:44px;line-height:1;color:var(--accent);white-space:nowrap}
+.tvmiles small{font-family:var(--body);font-size:16px;font-weight:600;color:var(--mute)}
+.tvbar{height:16px;border-radius:8px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.tvbar i{display:block;height:100%;border-radius:8px;background:var(--sun);width:0;transition:width .8s}
+.tvrun{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:7px 0;border-bottom:1.5px solid var(--line)}
+.tvrun:last-of-type{border-bottom:0}
+.tvrun .dot{width:36px;height:36px;border-radius:50%;border:2.5px dashed var(--line);display:grid;place-items:center;font-weight:700;color:var(--mute)}
+.tvrun.done .dot{background:var(--sun);border:2.5px solid var(--blue);color:#101a3a}
+.tvrun.next .dot{border:2.5px solid var(--accent);color:var(--accent)}
+.tvrun b{display:block;font-size:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvrun span{color:var(--mute);font-size:15px}
+.tvres{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.tvres strong{font-family:var(--disp);font-weight:400;font-size:20px}
+.tvchips{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tvchips span{border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;border:1.5px dashed var(--line);color:var(--mute)}
+.tvchips span.done{background:var(--sun);border:1.5px solid var(--blue);color:#101a3a}
+#tvexit{position:fixed;right:10px;bottom:10px;z-index:8;opacity:.6;font-size:12px;padding:4px 10px}
+html.tv,html.tv body{height:100%}
+html.tv #shell{max-width:none;min-height:100%;padding:18px;gap:16px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch}
+html.tv .edit,html.tv #savebar{display:none}
+html.tv .hero{grid-column:1/-1;padding:22px 30px 20px}
+html.tv .hero h1{font-size:clamp(40px,5.4vw,64px);margin:2px 0 4px}
+html.tv .hero p,html.tv .tile:first-child{display:none}
+html.tv .hero{padding:18px 28px 16px}
+html.tv .bib{width:170px}html.tv .bib b{font-size:60px}
+html.tv #chart{max-height:100%}
+html.tv #tvweek{grid-column:1;grid-row:2}
+html.tv #tvside{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:16px;min-height:0}
+html.tv .tiles{grid-template-columns:1fr 1fr}
+html.tv .tile b{font-size:34px}
+html.tv #chartcard{flex:1;min-height:0}
+@media (orientation:portrait){html.tv #shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}html.tv #tvweek,html.tv #tvside{grid-column:1;grid-row:auto}}
+</style>
+<section class="card" id="tvweek" hidden></section>
+<button type="button" id="tvexit" hidden>Exit display</button>
+<div id="tvside">
+<section class="tiles" id="tiles" aria-label="Stats"></section>
+
+<style>
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+
+<style>
+.chartwrap{overflow-x:auto}
+#chart{width:100%;min-width:520px;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="card" id="chartcard">
+<div class="cardhead"><h2>Miles by week</h2><div class="legend"><span><i style="background:var(--line)"></i>Planned</span><span><i style="background:var(--accent)"></i>Banked</span><b id="banktotal" style="color:var(--accent)"></b></div></div>
+<div class="chartwrap"><svg id="chart" viewBox="0 0 660 196" role="img" aria-label="Planned and logged miles for each of the 20 weeks"></svg></div>
+</section>
+</div>
+
+<style>
+.zones{display:flex;flex-wrap:wrap;gap:8px}
+.zone{border-radius:14px;padding:8px 14px;background:var(--bg);border:1.5px solid var(--line)}
+.zone b{display:block;font-family:var(--disp);font-weight:400;font-size:18px}
+.zone span{font-size:12px;font-weight:600;color:var(--mute)}
+.zone.mp{background:var(--sun);border-color:var(--sun);color:#101a3a}.zone.mp span{color:#3b3410}
+.extras{margin:12px 0 0;color:var(--mute);font-size:14px}
+</style>
+<section class="card edit">
+<div class="cardhead"><h2>Pace gears</h2><span class="mute">minutes per mile</span></div>
+<div class="zones">
+<div class="zone"><b>8:45–9:30</b><span>Recovery</span></div>
+<div class="zone"><b>8:15–9:00</b><span>Easy</span></div>
+<div class="zone"><b>8:00–8:45</b><span>Long easy</span></div>
+<div class="zone"><b>7:40–8:00</b><span>Steady</span></div>
+<div class="zone mp"><b>7:15–7:22</b><span>Marathon pace</span></div>
+<div class="zone"><b>6:55–7:10</b><span>Threshold</span></div>
+<div class="zone"><b>6:40–6:55</b><span>10k intervals</span></div>
+</div>
+<p class="extras">Every week also gets two lower-body lifts (20–30 min) and one yoga session. Tick them off inside the week.</p>
+</section>
+
+<style>
+.imp{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.imp select{width:auto}
+.imp input[type=file]{width:auto;max-width:100%}
+#impmsg{margin:10px 0 0;font-size:14px}
+#gmsg{margin:0 0 14px}
+</style>
+<section class="card edit">
+<div class="cardhead"><h2 id="imptitle">Bring in runs</h2><button type="button" id="syncnow" hidden>Sync Garmin now</button></div>
+<p id="gmsg" class="mute" hidden>Garmin runs are pulled in each time this page opens.</p>
+<div class="imp">
+<label for="csv" class="mute">Activities CSV</label><input type="file" id="csv" accept=".csv,text/csv">
+<label for="units" class="mute">Distance in</label><select id="units"><option value="auto">Auto (Garmin miles, Strava km)</option><option value="mi">Miles</option><option value="km">Kilometers</option></select>
+<button type="button" id="copycsv">Copy log as CSV</button>
+</div>
+<p id="impmsg" class="mute">Import by hand from Garmin Connect (Activities, then Export CSV) or Strava (activities.csv from an account export). Each run lands on the planned run in the same week with the closest distance.</p>
+</section>
+
+<style>
+.phase{display:flex;align-items:center;gap:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:var(--mute);margin:18px 0 4px}
+.phase::before{content:"";width:26px;height:8px;border-radius:4px;background:var(--sun)}
+#weeks{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.wk{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.wk.now{border-color:var(--accent);border-width:2.5px}
+.wk summary{display:grid;grid-template-columns:54px 1fr 120px 104px 34px;gap:12px;align-items:center;padding:12px 16px;cursor:pointer;list-style:none}
+.wk summary::-webkit-details-marker{display:none}
+.wn{font-family:var(--disp);font-size:30px;line-height:1;color:var(--accent)}
+.wd b{display:block;font-weight:700}.wd span{font-size:13px;color:var(--mute)}
+.nowtag{display:inline-block;background:var(--sun);color:#101a3a;border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;margin-left:6px;vertical-align:1px}
+.wbar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.wbar i{display:block;height:100%;background:var(--accent);border-radius:5px;width:0;transition:width .5s}
+.wm{text-align:right;white-space:nowrap;font-weight:600}
+.wc{width:30px;height:30px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mute)}
+.wc.done{background:var(--sun);border:2px solid var(--blue);color:#101a3a}
+.wgraph{border-top:1.5px solid var(--line);padding:12px 16px 4px}.wgraph svg{display:block;width:100%;max-width:600px;height:auto}
+.runs{border-top:1.5px solid var(--line)}
+.run{display:grid;grid-template-columns:minmax(0,1.5fr) 140px 76px 96px 96px minmax(0,1fr);gap:8px 10px;align-items:end;padding:14px 16px;border-bottom:1.5px solid var(--line)}
+.run label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;flex-direction:column;gap:3px}
+.plan{align-self:center;display:flex;flex-direction:column;gap:3px}
+.plan b{font-weight:700;font-size:17px}
+.plan span{font-size:13px;color:var(--mute)}
+.note.half{grid-column:2/5}.note.half2{grid-column:5/-1}
+.splits{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}.splits:empty{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.sum{font-size:14px;font-weight:600}
+.out{align-self:center;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.out b{font-family:var(--disp);font-weight:400;font-size:20px}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.pill.on{background:var(--goodbg);color:var(--good)}.pill.fast,.pill.soft{background:var(--warnbg);color:var(--warn)}.pill.slow{background:var(--badbg);color:var(--bad)}.pill.todo{border:1.5px dashed var(--line);color:var(--mute)}
+.sx{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 16px}
+.sx label{display:flex;gap:6px;align-items:center;font-weight:600}
+.sx input{width:18px;height:18px;accent-color:var(--blue)}
+.sx button{margin-left:auto}
+.flag{padding:8px 16px;font-size:13px;color:var(--warn);background:var(--warnbg)}
+@media (max-width:760px){.wk summary{grid-template-columns:44px 1fr auto 34px}.wbar{grid-column:1/-1;order:5}.run{grid-template-columns:1fr 1fr}.plan,.note.half,.note.half2,.out{grid-column:1/-1}.out{justify-content:flex-start}}
+</style>
+<section class="edit"><h2>The 20 weeks</h2><div id="weeks"></div></section>
+
+<style>
+#savebar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1.5px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:5}
+#savebtn,#passgo{background:var(--blue);color:#fff;border-color:var(--blue)}
+#savebtn:disabled{opacity:.45;cursor:default}
+#passform{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pass{width:180px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,20px);background:var(--blue);color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;border:3px solid var(--sun);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:6;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+</style>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="savebar"><button type="button" id="tvgo">Display mode</button><span id="savemsg" class="mute">No changes yet.</span><button type="button" id="savebtn" disabled>Save to this page</button><form id="passform" hidden><label for="pass" class="mute">Tracker passcode</label><input type="password" id="pass" autocomplete="current-password"><button type="submit" id="passgo">Unlock</button></form></div>
+</div><script type="application/json" id="state">{"v":1,"updatedAt":0,"log":{},"extra":{},"sx":{},"bq":null}</script><script id="app">
+(function(){
+var SHELL=document.getElementById('shell').innerHTML,CSS=document.getElementById('css').textContent,APP=document.getElementById('app').textContent;
+var HEAD="<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Rachel's Eugene Marathon Tracker<\/title><meta name=\"claude:search\" content=\"Road to Boston: a playful 20-week marathon training tracker for the 2027 Eugene Marathon with a 3:10 to 3:13 goal and a Boston qualifying target. Log each run and see pace against the plan's zones, a route progress bar from start to finish line, weekly mileage planned versus actual, a race-bib countdown, and a display mode that shows the countdown and this week's runs on a wall tablet. Blue and yellow race-day look. Also called a training log or BQ tracker.\"><link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link href=\"https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">";
+var API="https://dkmlewlvhreftysbqnxh.supabase.co/functions/v1/tracker";
+var BACKEND=!!API;
+var DAY=864e5,START=Date.UTC(2026,11,7),RACE=Date.UTC(2027,3,25),LSKEY='eugene2027-log';
+var Z={R:['Recovery',525,570],E:['Easy',495,540],L:['Long easy',480,525],S:['Steady',460,480],M:['Marathon pace',435,442],T:['Threshold',415,430],K:['10k',400,415],X:['Marathon pace',435,442]};
+var PH=['Phase 1 · Rebuild base','Phase 2 · Build aerobic fitness','Phase 3 · Marathon development','Phase 4 · Peak','Phase 5 · Taper'];
+// [description, planned miles, zone for the whole run (null for workouts), zone for the work segment]
+var P=[
+[['6 mi easy + 6 strides',6,'E'],['6 mi easy',6,'E'],['6 mi with 3 × 5 min steady',6,null,'S'],['4 mi easy',4,'E'],['10 mi easy',10,'L']],
+[['7 mi w/ 6 × 2 min comf. hard',7,null],['6 mi easy',6,'E'],['7 mi steady',7,'S'],['3 mi recovery',3,'R'],['12 mi easy',12,'L']],
+[['7 mi w/ 4×5 min @ threshold',7,null,'T'],['7 mi easy',7,'E'],['7 mi easy',7,'E'],['3 mi recovery',3,'R'],['14 mi easy',14,'L']],
+[['6 mi easy + strides',6,'E'],['6 mi easy',6,'E'],['6 mi with 15 min @ steady',6,null,'S'],['3 mi easy',3,'E'],['11 mi',11,'L']],
+[['8 mi w/ 3×1 mi threshold',8,null,'T'],['7 mi easy',7,'E'],['7 mi steady',7,'S'],['3 mi recovery',3,'R'],['15 mi easy',15,'L']],
+[['8 mi w/ 5×1k @ 10k effort',8,null,'K'],['8 mi easy',8,'E'],['8 mi',8,'E'],['3 mi recovery',3,'R'],['16 mi easy',16,'L']],
+[['9 mi w/ 2×3 mi @ threshold',9,null,'T'],['8 mi easy',8,'E'],['9 mi steady',9,'S'],['3 mi recovery',3,'R'],['17 mi easy',17,'L']],
+[['7 mi easy + strides',7,'E'],['7 mi easy',7,'E'],['7 mi w/ 3 mi steady',7,null,'S'],['4 mi easy',4,'E'],['13 mi relaxed',13,'L']],
+[['9 mi w/ 4×1 mi @ threshold',9,null,'T'],['8 mi easy',8,'E'],['9 mi w/ 4 mi @ marathon pace',9,null,'M'],['4 mi recovery',4,'R'],['17 mi easy',17,'L']],
+[['9 mi w/ 6×1k @ 10k effort',9,null,'K'],['9 mi easy',9,'E'],['10 mi w/ 5 mi @ marathon pace',10,null,'M'],['4 mi easy',4,'E'],['18 mi easy',18,'L']],
+[['10 mi with 2×3 mi @ threshold',10,null,'T'],['9 mi easy',9,'E'],['10 mi steady',10,'S'],['5 mi easy',5,'E'],['19 mi easy',19,'L']],
+[['8 mi w/ 3 mi @ marathon pace',8,null,'M'],['8 mi easy',8,'E'],['8 mi easy',8,'E'],['5 mi recovery',5,'R'],['15 mi relaxed',15,'L']],
+[['10 mi w/ 5×1 mi @ threshold',10,null,'T'],['9 mi easy',9,'E'],['10 mi w/ 5 mi @ marathon pace',10,null,'M'],['4 mi recovery',4,'R'],['19 mi easy',19,'L']],
+[['10 mi w/ 3×2 mi @ threshold',10,null,'T'],['10 mi easy',10,'E'],['10 mi w/ 6 mi @ marathon pace',10,null,'M'],['5 mi easy',5,'E'],['20 mi easy',20,'L']],
+[['11 mi w/ 6×1k @ 10k pace',11,null,'K'],['10 mi easy',10,'E'],['11 mi w/ 7 mi @ marathon pace',11,null,'M'],['5 mi recovery',5,'R'],['21 mi easy',21,'L']],
+[['9 mi w/ 4 mi @ threshold',9,null,'T'],['9 mi easy',9,'E'],['10 mi w/ 5 mi @ marathon pace',10,null,'M'],['4 mi recovery',4,'R'],['18 mi relaxed',18,'L']],
+[['10 mi w/ 3×2 mi @ marathon pace',10,null,'M'],['9 mi easy',9,'E'],['9 mi steady',9,'S'],['4 mi easy',4,'E'],['20 mi w/ 8 mi @ marathon pace',20,null,'M']],
+[['9 mi w/ 5 mi @ marathon pace',9,null,'M'],['8 mi easy',8,'E'],['8 mi easy',8,'E'],['2 mi recovery',2,'R'],['16 mi relaxed',16,'L']],
+[['7 mi w/ 3 mi @ marathon pace',7,null,'M'],['6 mi easy',6,'E'],['6 mi easy w/ strides',6,'E'],['1 mi shakeout',1,'R'],['12 mi relaxed',12,'L']],
+[['5 mi w/ 2 mi @ marathon pace',5,null,'M'],['4 mi easy',4,'E'],['3 mi easy',3,'E'],['1–2 mi shakeout',1.5,'R'],['26.2 MARATHON',26.2,'X']]
+];
+var FLAGS={12:'The sheet lists a 57-mile total for this week, but its five runs add up to 52.'};
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function p2(n){return(n<10?'0':'')+n}
+function pace(s){s=Math.round(s);return Math.floor(s/60)+':'+p2(s%60)}
+function dur(s){s=Math.round(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+p2(m)+':'+p2(s%60):m+':'+p2(s%60)}
+function parseT(v){v=String(v||'').trim();if(!v)return null;var a=v.split(':').map(parseFloat);if(a.some(isNaN))return null;var s=a.length===3?a[0]*3600+a[1]*60+a[2]:a.length===2?a[0]*60+a[1]:a.length===1?a[0]*60:null;return s>0?s:null}
+function iso(ms){var d=new Date(ms);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+function ms(i){var a=i.split('-');return Date.UTC(+a[0],a[1]-1,+a[2])}
+function today(){var d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())}
+function weekOf(i){var w=Math.floor((ms(i)-START)/(7*DAY));return w>=0&&w<20?w:-1}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function range(w){var a=new Date(START+w*7*DAY),b=new Date(START+w*7*DAY+6*DAY);return MON[a.getUTCMonth()]+' '+a.getUTCDate()+'–'+(a.getUTCMonth()===b.getUTCMonth()?'':MON[b.getUTCMonth()]+' ')+b.getUTCDate()}
+function r1(n){return Math.round(n*10)/10}
+
+var state,dirty=false;
+try{state=JSON.parse($('state').textContent)}catch(e){state={v:1,updatedAt:0}}
+try{var loc=JSON.parse(localStorage.getItem(LSKEY)||'null');if(loc&&loc.updatedAt>(state.updatedAt||0)){state=loc;dirty=true}}catch(e){}
+function norm(){state.log=state.log||{};state.extra=state.extra||{};state.sx=state.sx||{};state.seen=state.seen||{}}norm();
+var NOW=Math.min(19,Math.max(0,Math.floor((today()-START)/(7*DAY))));
+
+// Pace verdicts: easy days are flagged when too quick, workouts when off the target zone.
+function judge(p,z,quality){var lo=Z[z][1],hi=Z[z][2];
+ if(p<lo-3)return['fast',quality?'Hot · '+pace(lo-p)+' fast':'Too quick · ease up '+pace(lo-p)];
+ if(p>hi+3)return quality?['slow',pace(p-hi)+' off pace']:['soft','Extra easy · '+pace(p-hi)+' slow'];
+ return['on','On target']}
+function isQ(z){return'SMTKX'.indexOf(z)>=0}
+function planned(w){return P[w].reduce(function(s,r){return s+r[1]},0)}
+function actual(w){var s=0;for(var r=0;r<5;r++){var e=state.log[w+'-'+r];if(e&&e.mi)s+=e.mi}(state.extra[w]||[]).forEach(function(e){if(e.mi)s+=e.mi});return s}
+function logged(w){var n=0;for(var r=0;r<5;r++){var e=state.log[w+'-'+r];if(e&&e.mi)n++}return n}
+function target(run){var z=run[2]||run[3];if(!z)return'Comfortably hard, no pace target';var n=Z[z][0];return(run[2]?n:'Work at '+n.toLowerCase())+' '+pace(Z[z][1])+'–'+pace(Z[z][2])}
+
+// Mile-by-mile verdicts against the run's target.
+function mileClass(p,run){var z=run[2],s=run[3];
+ if(z){var j=judge(p,z,isQ(z))[0];return[j,{on:'on target',fast:'hot',soft:'easy',slow:'off pace'}[j]]}
+ if(s){if(p<Z[s][1]-3)return['fast','hot'];if(p<=Z[s][2]+3)return['on',Z[s][0].toLowerCase()];return['todo','easy']}
+ return['todo','']}
+function splitList(e){if(!e||!e.sp||!e.sp.m)return[];var a=e.sp.m.map(function(s,i){return{n:String(i+1),p:s}});if(e.sp.l&&e.sp.l[0]>=0.2)a.push({n:'+'+e.sp.l[0],p:e.sp.l[1]/e.sp.l[0],part:1});return a}
+function splitSummary(w,r){var run=P[w][r],L=splitList(state.log[w+'-'+r]).filter(function(x){return!x.part}),g=[],out=[];
+ L.forEach(function(x,i){var c=mileClass(x.p,run)[1],last=g[g.length-1];if(last&&last.c===c)last.b=i+1;else g.push({a:i+1,b:i+1,c:c})});
+ g.forEach(function(x){if(x.c)out.push((x.a===x.b?'Mile '+x.a:'Miles '+x.a+'–'+x.b)+' '+x.c)});return out.join(' · ')}
+function splitsHTML(w,r){var run=P[w][r],L=splitList(state.log[w+'-'+r]);if(!L.length)return'';
+ return'<div class="chips">'+L.map(function(x){return'<span class="pill '+mileClass(x.p,run)[0]+'">'+x.n+' · '+pace(x.p)+'</span>'}).join('')+'</div><div class="sum">'+esc(splitSummary(w,r))+'</div>'}
+function outHTML(w,r){var run=P[w][r],e=state.log[w+'-'+r]||{},h='';
+ if(e.mi&&e.t){var p=e.t/e.mi;h+='<b>'+pace(p)+'/mi</b>';if(run[2]){var j=judge(p,run[2],isQ(run[2]));h+='<span class="pill '+j[0]+'">'+j[1]+'</span>'}}
+ if(run[3]){if(e.seg){var k=judge(e.seg,run[3],true);h+='<span class="pill '+k[0]+'">'+Z[run[3]][0]+' '+pace(e.seg)+' · '+k[1]+'</span>'}else if(e.mi)h+='<span class="pill todo">Add work pace</span>'}
+ if(!h)h='<span class="mute">Not logged yet</span>';return h}
+function rowHTML(w,r){var run=P[w][r],k=w+'-'+r,e=state.log[k]||{},lo=iso(START+w*7*DAY),hi=iso(START+w*7*DAY+6*DAY);
+ return'<div class="run"><div class="plan"><b>'+esc(run[0])+'</b><span>'+esc(target(run))+'</span></div>'+
+ '<label>Date<input type="date" id="d'+k+'" data-k="'+k+'" data-f="d" min="'+lo+'" max="'+hi+'" value="'+esc(e.d||'')+'"></label>'+
+ '<label>Miles<input id="m'+k+'" data-k="'+k+'" data-f="mi" inputmode="decimal" placeholder="'+run[1]+'" value="'+esc(e.mi||'')+'"></label>'+
+ '<label>Time<input id="t'+k+'" data-k="'+k+'" data-f="t" placeholder="h:mm:ss" value="'+(e.t?dur(e.t):'')+'"></label>'+
+ (run[3]?'<label>Work pace<input id="s'+k+'" data-k="'+k+'" data-f="seg" placeholder="'+pace(Z[run[3]][1])+'" value="'+(e.seg?pace(e.seg):'')+'"></label>':'<span></span>')+
+ '<div class="out" id="o'+k+'">'+outHTML(w,r)+'</div>'+
+ '<label class="note half">Notes<input id="n'+k+'" data-k="'+k+'" data-f="n" placeholder="How it felt, weather, heart rate" value="'+esc(e.n||'')+'"></label>'+
+ '<label class="note half2">Mile splits<input id="q'+k+'" data-k="'+k+'" data-f="sp" placeholder="8:20 8:25 8:31 …" value="'+(e.sp&&e.sp.m?e.sp.m.map(pace).join(' '):'')+'"></label>'+
+ '<div class="splits" id="p'+k+'">'+splitsHTML(w,r)+'</div></div>'}
+function extraHTML(w,i){var e=state.extra[w][i],k=w+'-'+i;
+ return'<div class="run"><div class="plan"><b>Bonus run</b><span>'+(e.n?esc(e.n):'Not on the plan')+'</span></div>'+
+ '<label>Date<input type="date" id="xd'+k+'" data-x="'+k+'" data-f="d" value="'+esc(e.d||'')+'"></label>'+
+ '<label>Miles<input id="xm'+k+'" data-x="'+k+'" data-f="mi" inputmode="decimal" value="'+esc(e.mi||'')+'"></label>'+
+ '<label>Time<input id="xt'+k+'" data-x="'+k+'" data-f="t" placeholder="h:mm:ss" value="'+(e.t?dur(e.t):'')+'"></label><span></span>'+
+ '<div class="out">'+(e.mi&&e.t?'<b>'+pace(e.t/e.mi)+'/mi</b>':'')+'<button type="button" data-del="'+k+'">Remove</button></div></div>'}
+function runsHTML(w){var h='';for(var r=0;r<5;r++)h+=rowHTML(w,r);(state.extra[w]||[]).forEach(function(_,i){h+=extraHTML(w,i)});return h}
+// One small chart per week: each run's banked miles against its planned miles.
+function weekChart(w){var v=P[w].map(function(r,i){var e=state.log[w+'-'+i];return[r[1],e&&e.mi||0,'Run '+(i+1)]}),ex=0,mx=0;
+ (state.extra[w]||[]).forEach(function(e){ex+=e.mi||0});if(ex)v.push([0,ex,'Bonus']);v.forEach(function(x){mx=Math.max(mx,x[0],x[1])});
+ var W=560,H=64,T=18,step=W/v.length,bw=Math.min(64,step-20),h='';
+ v.forEach(function(x,i){var X=step*i+(step-bw)/2,ph=x[0]/mx*H,ah=x[1]/mx*H,top=Math.max(ph,ah);
+  if(x[0])h+='<rect x="'+X+'" y="'+(T+H-ph)+'" width="'+bw+'" height="'+ph+'" rx="6" fill="var(--line)"/>';
+  if(x[1])h+='<rect x="'+X+'" y="'+(T+H-ah)+'" width="'+bw+'" height="'+ah+'" rx="6" fill="var(--accent)"/>';
+  h+='<text x="'+(X+bw/2)+'" y="'+(T+H-top-5)+'" text-anchor="middle" font-size="12" font-weight="700" fill="var(--'+(x[1]?'accent':'mute')+')">'+(x[1]?r1(x[1])+(x[0]?' / '+x[0]:''):x[0])+'</text>';
+  h+='<text x="'+(X+bw/2)+'" y="'+(T+H+16)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+x[2]+'</text>'});
+ return'<svg viewBox="0 0 '+W+' '+(T+H+22)+'" role="img" aria-label="Banked and planned miles for each run in week '+(w+1)+'">'+h+'</svg>'}
+function headUpdate(w){$('wg'+w).innerHTML=weekChart(w);var a=actual(w),p=planned(w),n=logged(w),c=$('wc'+w);$('wm'+w).textContent=r1(a)+' / '+r1(p)+' mi';$('wb'+w).style.width=Math.min(100,a/p*100)+'%';c.textContent=n===5?'✓':n+'/5';c.className='wc'+(n===5?' done':'')}
+function renderWeeks(){var open={},had=false,h='';Array.prototype.forEach.call(document.querySelectorAll('.wk'),function(d,i){had=true;if(d.open)open[i]=1});if(!had)open[NOW]=1;
+ for(var w=0;w<20;w++){var sx=state.sx[w]||{};
+ if(w%4===0)h+='<div class="phase">'+PH[w/4]+'</div>';
+ h+='<details class="wk'+(w===NOW?' now':'')+'"'+(open[w]?' open':'')+'><summary><span class="wn">'+(w+1)+'</span><span class="wd"><b>Week '+(w+1)+(w===NOW?'<span class="nowtag">THIS WEEK</span>':'')+'</b><span>'+range(w)+'</span></span><span class="wbar"><i id="wb'+w+'"></i></span><span class="wm" id="wm'+w+'"></span><span class="wc" id="wc'+w+'"></span></summary>'+
+ (FLAGS[w]?'<div class="flag">'+FLAGS[w]+'</div>':'')+'<div class="wgraph" id="wg'+w+'"></div><div class="runs" id="runs'+w+'">'+runsHTML(w)+'</div><div class="sx">'+
+ ['Lift 1','Lift 2','Yoga'].map(function(n,i){var f=['l1','l2','y'][i];return'<label for="sx'+w+f+'"><input type="checkbox" id="sx'+w+f+'" data-sx="'+w+'" data-f="'+f+'"'+(sx[f]?' checked':'')+'>'+n+'</label>'}).join('')+
+ '<button type="button" data-add="'+w+'">Add a bonus run</button></div></details>'}
+ $('weeks').innerHTML=h;for(w=0;w<20;w++)headUpdate(w)}
+
+function stats(){var s={tot:0,done:0,inR:0,jd:0,mp:[],mpOn:false,longest:0,weeks:0,planTot:0,peak:0};
+ for(var w=0;w<20;w++){var a=actual(w);s.tot+=a;s.planTot+=planned(w);if(logged(w)===5)s.weeks++;if(w===14)s.peak=a;
+  (state.extra[w]||[]).forEach(function(e){if(e.mi>s.longest)s.longest=e.mi});
+  for(var r=0;r<5;r++){var e=state.log[w+'-'+r],run=P[w][r];if(!e||!e.mi)continue;s.done++;if(e.mi>s.longest)s.longest=e.mi;
+   if(run[2]&&e.t){s.jd++;if(judge(e.t/e.mi,run[2])[0]==='on')s.inR++}
+   if(run[3]&&e.seg){s.jd++;var on=judge(e.seg,run[3])[0]==='on';if(on)s.inR++;if(run[3]==='M'){s.mp.push(e.seg);if(on)s.mpOn=true}}}}
+ s.mpAvg=s.mp.length?s.mp.reduce(function(a,b){return a+b},0)/s.mp.length:0;s.race=state.log['19-4'];return s}
+function renderDash(){var s=stats(),days=Math.round((RACE-today())/DAY);
+ $('bibnum').textContent=days>0?days:days===0?'GO':'✓';$('biblabel').textContent=days>0?'DAYS TO GO':days===0?'RACE DAY':'RACE RUN';
+ var pct=Math.min(100,s.tot/s.planTot*100);$('roadfill').style.width=pct+'%';$('runner').style.left='max(22px, min(calc(100% - 22px), '+pct+'%))';
+ $('roadtxt').textContent=r1(s.tot)+' of '+r1(s.planTot)+' miles banked · '+Math.round(pct)+'%';
+ var t=[[r1(actual(NOW))+' / '+r1(planned(NOW)),'Week '+(NOW+1)+' miles',range(NOW)],
+ [s.done+' / 100','Runs in the bank',s.weeks+' full week'+(s.weeks===1?'':'s')+' done'],
+ [s.jd?Math.round(s.inR/s.jd*100)+'%':'—','Paces on target',s.jd?s.inR+' of '+s.jd+' pace checks':'Log a run to start'],
+ [s.mpAvg?pace(s.mpAvg):'—','Marathon-pace work',s.mpAvg?s.mp.length+' session'+(s.mp.length>1?'s':'')+' · target 7:15–7:22':'Target 7:15–7:22'],
+ [s.longest?r1(s.longest)+' mi':'—','Longest run','Plan peaks at 21 mi']];
+ $('tiles').innerHTML=t.map(function(x){return'<div class="tile"><span>'+esc(x[1])+'</span><b>'+esc(x[0])+'</b><small>'+esc(x[2])+'</small></div>'}).join('');
+ renderChart();renderTV();return{weeks:s.weeks}}
+
+// Display mode: a read-only wall view for a tablet, opened with #display.
+var TV=false;
+function renderTV(){if(!TV)return;var w=NOW,a=actual(w),p=planned(w),sx=state.sx[w]||{},next=-1,h,r;
+ for(r=0;r<5;r++){var e0=state.log[w+'-'+r];if(!(e0&&e0.mi)){next=r;break}}
+ h='<div class="tvtop"><div><h2>Week '+(w+1)+' of 20</h2><p>'+range(w)+' · '+PH[Math.floor(w/4)]+'</p></div><div class="tvmiles">'+r1(a)+' <small>of '+r1(p)+' mi</small></div></div><div class="tvbar"><i style="width:'+Math.min(100,a/p*100)+'%"></i></div>';
+ for(r=0;r<5;r++){var run=P[w][r],e=state.log[w+'-'+r]||{},done=!!e.mi,res='';
+  if(done){res='<strong>'+r1(e.mi)+' mi'+(e.t?' · '+pace(e.t/e.mi)+'/mi':'')+'</strong>';
+   var j=run[2]&&e.t?judge(e.t/e.mi,run[2],isQ(run[2])):run[3]&&e.seg?judge(e.seg,run[3],true):null;if(j)res+='<span class="pill '+j[0]+'">'+(run[3]&&e.seg?Z[run[3]][0]+' '+pace(e.seg)+' · ':'')+j[1]+'</span>'}
+  else if(r===next)res='<span class="pill todo">Next up</span>';
+  var ss=done?splitSummary(w,r):'';h+='<div class="tvrun'+(done?' done':r===next?' next':'')+'"><div class="dot">'+(done?'✓':r+1)+'</div><div><b>'+esc(run[0])+'</b><span>'+esc(ss||target(run))+'</span></div><div class="tvres">'+res+'</div></div>'}
+ h+='<div class="tvchips">'+['Lift 1','Lift 2','Yoga'].map(function(n,i){return'<span'+(sx[['l1','l2','y'][i]]?' class="done">✓ ':'>')+n+'</span>'}).join('')+'</div>';
+ $('tvweek').innerHTML=h}
+function setTV(){TV=location.hash==='#display';document.documentElement.classList.toggle('tv',TV);$('tvweek').hidden=!TV;$('tvexit').hidden=!TV;if(TV)renderTV()}
+$('tvgo').addEventListener('click',function(){location.hash='display'});
+$('tvexit').addEventListener('click',function(){location.hash='log'});
+window.addEventListener('hashchange',setTV);
+// Keep a wall display current: roll the week and countdown over, and in the standalone build pull fresh data.
+setInterval(function(){var n=Math.min(19,Math.max(0,Math.floor((today()-START)/(7*DAY))));if(n!==NOW){NOW=n;renderWeeks()}prev=renderDash();
+ if(BACKEND&&online&&TV)call('load').then(function(r){if(r.state&&r.state.updatedAt>(state.updatedAt||0)){state=r.state;norm();renderWeeks();prev=renderDash()}mergeRuns(r.runs);return sync(false)},function(){})},5*60*1000);
+function renderChart(){var mx=60,w,a;for(w=0;w<20;w++)mx=Math.max(mx,actual(w));mx=Math.ceil(mx/20)*20;
+ var H=140,T=18,L=34,h='';
+ for(var g=0;g<=mx;g+=20){var y=T+H-g/mx*H;h+='<line x1="'+L+'" x2="650" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"'+(g?' stroke-dasharray="2 4"':'')+'/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+g+'</text>'}
+ for(w=0;w<20;w++){var x=L+6+w*30.5,p=planned(w);a=actual(w);var ph=p/mx*H,ah=a/mx*H,inside=a&&ah>ph-15;
+  h+='<rect x="'+x+'" y="'+(T+H-ph)+'" width="24" height="'+ph+'" rx="6" fill="var(--line)"><title>Week '+(w+1)+': '+r1(p)+' mi planned, '+r1(a)+' banked</title></rect>';
+  if(a)h+='<rect x="'+x+'" y="'+(T+H-ah)+'" width="24" height="'+ah+'" rx="6" fill="var(--accent)"/>';
+  if(!(a>p))h+='<text x="'+(x+12)+'" y="'+(T+H-ph-4)+'" text-anchor="middle" font-size="10" fill="var(--mute)">'+r1(p)+'</text>';
+  if(a)h+='<text x="'+(x+12)+'" y="'+(inside?T+H-ah+12:T+H-ah-4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--'+(inside?'card':'accent')+')">'+r1(a)+'</text>';
+  if(w===NOW)h+='<rect x="'+x+'" y="'+(T+H+4)+'" width="24" height="4" rx="2" fill="var(--sun)"/>';
+  h+='<text x="'+(x+12)+'" y="'+(T+H+24)+'" text-anchor="middle" font-size="11" font-weight="'+(w===NOW?700:400)+'" fill="var(--'+(w===NOW?'ink':'mute')+')">'+(w+1)+'</text>'}
+ var all=0;for(w=0;w<20;w++)all+=actual(w);$('banktotal').textContent=r1(all)+' mi banked so far';
+ $('chart').innerHTML=h}
+
+// Celebrations: a toast for an on-target pace, confetti for a finished week.
+var toastT=null;
+function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('show')},3200)}
+function confetti(){try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;var c=$('fx'),x=c.getContext&&c.getContext('2d');if(!x)return;
+ c.width=window.innerWidth;c.height=window.innerHeight;var cols=['#ffcc1f','#1b3fae','#f0503f','#ffffff'],ps=[],i;
+ for(i=0;i<110;i++)ps.push({x:c.width/2+(Math.random()-.5)*240,y:c.height*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*12-3,s:6+Math.random()*7,r:Math.random()*6,c:cols[i%4]});
+ var t0=performance.now();(function f(t){var e=t-t0;x.clearRect(0,0,c.width,c.height);ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-e/1800);x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+  if(e<1800)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})(t0)}catch(e){}}
+var prev=null;
+function celebrate(now,quiet){if(prev&&!quiet&&now.weeks>prev.weeks){confetti();toast('Week done. Five for five.')}prev=now}
+
+// Saving: inside Claude the page republishes itself; the standalone build saves to its backend.
+var art=null,pass='',timer=null,online=false;
+try{pass=localStorage.getItem(LSKEY+'-pass')||''}catch(e){}
+function msg(t){$('savemsg').textContent=t}
+function saveUI(t){$('savebtn').disabled=!dirty;msg(t||(dirty?'Unsaved changes are kept in this browser. Save to see them on every device.':'All changes saved to this page.'))}
+function touch(quiet){state.updatedAt=Date.now();try{localStorage.setItem(LSKEY,JSON.stringify(state))}catch(e){}celebrate(renderDash(),quiet);
+ if(!BACKEND){dirty=true;saveUI()}else if(online){clearTimeout(timer);timer=setTimeout(push,1200);msg('Saving…')}}
+function getArt(){if(art)return Promise.resolve(art);if(!(window.claude&&window.claude.use))return Promise.resolve(null);return window.claude.use('artifact').then(function(a){art=a;return a},function(){return null})}
+function buildDoc(){var json=JSON.stringify(state).replace(/</g,'\\u003c');
+ return'<!DOCTYPE html>\n<html lang="en"><head>'+HEAD+'<style id="css">'+CSS+'</style></head><body><div id="shell">'+SHELL+'</div><script type="application/json" id="state">'+json+'</scr'+'ipt><script id="app">'+APP+'</scr'+'ipt></body></html>'}
+$('savebtn').addEventListener('click',function(){$('savebtn').disabled=true;msg('Saving…');
+ getArt().then(function(a){if(!a){saveUI('Saving to the page is not available in this view. Your changes stay in this browser.');return}
+  return a.publish(buildDoc()).then(function(){dirty=false;saveUI()})})
+ .catch(function(e){var c=e&&(e.code||e.message)||'';saveUI(/conflict/.test(c)?'Someone else saved first. The page will reload with their version; re-enter your last change.':/not_/.test(c)?'You have view-only access, so changes stay in this browser. Ask the owner for edit access.':'Save failed. Your changes are still in this browser; try again.')})});
+
+function call(action,extra){var b=extra||{};b.action=action;
+ return fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-passcode':pass},body:JSON.stringify(b)}).then(function(r){
+  if(r.status===401){askPass('That passcode was not accepted.');throw new Error('auth')}
+  if(r.status===503)throw new Error('setup');if(!r.ok)throw new Error('http');return r.json()})}
+function askPass(t){online=false;$('passform').hidden=false;msg(t||'Enter the passcode to load and save this log.')}
+function push(){if(!online)return;msg('Saving…');call('save',{state:state}).then(function(){msg('All changes saved.')},function(e){if(e.message!=='auth')msg('Could not save. Changes are kept in this browser and will retry on the next edit.')})}
+// Put one run on the plan: the unlogged planned run in that week with the closest distance, otherwise a bonus run.
+function place(d,mi,t,name,gid){var w=weekOf(d);if(w<0)return'outside';var dup=false,i,e;
+ for(i=0;i<5;i++){e=state.log[w+'-'+i];if(e&&e.d===d&&Math.abs((e.mi||0)-mi)<0.06){dup=true;if(gid)e.g=gid}}
+ (state.extra[w]||[]).forEach(function(x){if(x.d===d&&Math.abs((x.mi||0)-mi)<0.06){dup=true;if(gid)x.g=gid}});if(dup)return'dup';
+ var best=-1,bd=1e9;for(i=0;i<5;i++){e=state.log[w+'-'+i];if(e&&e.mi)continue;var df=Math.abs(P[w][i][1]-mi);if(df<bd&&df<=Math.max(1.5,P[w][i][1]*0.2)){bd=df;best=i}}
+ if(best>=0){var o=state.log[w+'-'+best]||{};o.d=d;o.mi=mi;o.t=t;if(gid)o.g=gid;state.log[w+'-'+best]=o;return'matched'}
+ (state.extra[w]=state.extra[w]||[]).push({d:d,mi:mi,t:t,n:name?String(name).slice(0,80):null,g:gid||null});return'extra'}
+function mergeRuns(runs){var n=0,byG={},w0,r0,k0;
+ for(k0 in state.log)if(state.log[k0].g)byG[state.log[k0].g]=state.log[k0];
+ (runs||[]).forEach(function(r){var id=String(r.activity_id);if(state.seen[id])return;
+ var res=place(String(r.run_date),Math.round(Number(r.miles)*100)/100,r.seconds?Number(r.seconds):null,r.name,id);state.seen[id]=1;if(res==='matched'||res==='extra')n++});
+ for(k0 in state.log)if(state.log[k0].g)byG[state.log[k0].g]=state.log[k0];
+ var sp=0;(runs||[]).forEach(function(r){var e=byG[String(r.activity_id)];if(e&&!e.sp&&r.splits&&r.splits.m&&r.splits.m.length){e.sp={m:r.splits.m,l:r.splits.l||null};sp++}});
+ if(n||sp){renderWeeks();touch()}return n}
+function syncMsg(ls,n){if(!ls){$('gmsg').textContent='Garmin has not been synced yet.';return}
+ var when=new Date(ls.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ $('gmsg').textContent=ls.error?'Garmin sync failed at '+when+': '+ls.error:'Garmin last synced '+when+'.'+(n?' '+n+' new run'+(n>1?'s':'')+' added to the plan.':' No new runs.')}
+function sync(force){$('syncnow').disabled=true;$('gmsg').textContent='Checking Garmin…';
+ return call('sync',{force:!!force}).then(function(r){syncMsg(r.lastSync,mergeRuns(r.runs));var ls=r.lastSync||{},bad=(r.runs||[]).filter(function(x){return x.splits&&x.splits.err}),t='';
+  if(r.skipped)t=' Checked recently, so Garmin was not asked again; press Sync Garmin now to force it.';
+  else if(!ls.error&&ls.splits===undefined)t=' Mile splits are off: the function in Supabase is an older version. Redeploy the latest tracker-function.ts.';
+  else if(ls.splitNote)t=' Mile splits could not be read: '+ls.splitNote;
+  else if(bad.length)t=' Mile splits could not be read for '+bad.length+' run'+(bad.length>1?'s':'')+' ('+bad[0].run_date+': '+bad[0].splits.err+').';
+  else if(ls.splits)t=' Mile splits read for '+ls.splits+' run'+(ls.splits>1?'s':'')+'.';
+  $('gmsg').textContent+=t},function(e){if(e.message!=='auth')$('gmsg').textContent='Could not reach the sync service. Try again in a minute.'}).then(function(){$('syncnow').disabled=false})}
+function connect(){if(!pass){askPass();return}msg('Loading…');
+ call('load').then(function(r){online=true;$('passform').hidden=true;try{localStorage.setItem(LSKEY+'-pass',pass)}catch(e){}
+  if(r.state&&r.state.updatedAt>(state.updatedAt||0)){state=r.state;norm();try{localStorage.setItem(LSKEY,JSON.stringify(state))}catch(e){}renderWeeks();prev=renderDash();msg('All changes saved.')}
+  else if(state.updatedAt&&(!r.state||state.updatedAt>r.state.updatedAt))push();else msg('All changes saved.');
+  mergeRuns(r.runs);return sync(false)},
+ function(e){if(e.message==='setup')msg('The backend is missing its passcode secret. Add TRACKER_PASSCODE in Supabase.');else if(e.message!=='auth')msg('Offline. Changes are kept in this browser.')})}
+$('passform').addEventListener('submit',function(ev){ev.preventDefault();pass=$('pass').value;$('pass').value='';if(pass)connect()});
+$('syncnow').addEventListener('click',function(){if(online)sync(true);else connect()});
+
+$('weeks').addEventListener('change',function(ev){var el=ev.target,f=el.dataset.f,v=el.value.trim();
+ if(el.dataset.sx){var s=state.sx[el.dataset.sx]=state.sx[el.dataset.sx]||{};s[f]=el.checked;touch();return}
+ var k=el.dataset.k||el.dataset.x;if(!k)return;var w=+k.split('-')[0],i=+k.split('-')[1];
+ var e=el.dataset.k?(state.log[k]=state.log[k]||{}):state.extra[w][i],was=el.dataset.k?$('o'+k).querySelectorAll('.pill.on').length:0;
+ if(f==='sp'){var sp=v.split(/[\s,]+/).map(parseT).filter(Boolean);e.sp=sp.length?{m:sp,l:null}:null;el.value=sp.map(pace).join(' ')}else if(f==='mi'){var n=parseFloat(v);e.mi=n>0?n:null}else if(f==='t'||f==='seg'){e[f]=parseT(v);if(v&&!e[f]){el.value='';el.placeholder='Use h:mm:ss'}else if(e[f])el.value=f==='t'?dur(e[f]):pace(e[f])}else e[f]=v||null;
+ if(el.dataset.k){if(!e.d&&!e.mi&&!e.t&&!e.seg&&!e.n&&!e.sp)delete state.log[k];$('o'+k).innerHTML=outHTML(w,i);$('p'+k).innerHTML=splitsHTML(w,i);if($('o'+k).querySelectorAll('.pill.on').length>was)toast(['Right on target. Nice work.','Nailed the pace.','Dialed in. That is how it is done.'][Math.floor(Math.random()*3)])}else $('runs'+w).innerHTML=runsHTML(w);
+ headUpdate(w);touch()});
+$('weeks').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var w;
+ if(b.dataset.add){w=+b.dataset.add;(state.extra[w]=state.extra[w]||[]).push({d:null,mi:null,t:null})}
+ else if(b.dataset.del){var a=b.dataset.del.split('-');w=+a[0];state.extra[w].splice(+a[1],1)}else return;
+ $('runs'+w).innerHTML=runsHTML(w);headUpdate(w);touch(true)});
+function parseCSV(s){var rows=[],r=[],c='',q=false;for(var i=0;i<s.length;i++){var ch=s[i];if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'){r.push(c);rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows}
+function importCSV(text){var rows=parseCSV(text.replace(/^﻿/,''));if(rows.length<2)return'That file has no rows.';
+ var H=rows[0].map(function(x){return x.trim().toLowerCase()}),strava=H.indexOf('activity date')>=0;
+ var cD=H.indexOf(strava?'activity date':'date'),cT=H.indexOf('activity type'),cM=H.indexOf('distance'),cS=strava?(H.indexOf('moving time')>=0?H.indexOf('moving time'):H.indexOf('elapsed time')):H.indexOf('time'),cN=H.indexOf(strava?'activity name':'title');
+ if(cD<0||cM<0||cS<0)return'This file needs Date, Distance and Time columns. Use the Activities CSV export from Garmin Connect, or activities.csv from a Strava data export.';
+ var u=$('units').value;if(u==='auto')u=strava?'km':'mi';var matched=0,extra=0,skipped=0,outside=0;
+ rows.slice(1).forEach(function(r){if(r.length<=Math.max(cD,cM,cS))return;if(cT>=0&&!/run/i.test(r[cT]))return;
+  var d;if(strava){var dt=new Date(r[cD]+' UTC');if(isNaN(dt))dt=new Date(r[cD]);if(isNaN(dt))return;d=dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate())}else{d=r[cD].trim().slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d)){var g=new Date(r[cD]);if(isNaN(g))return;d=g.getFullYear()+'-'+p2(g.getMonth()+1)+'-'+p2(g.getDate())}}
+  var mi=parseFloat(String(r[cM]).replace(/,/g,''));if(!(mi>0))return;if(u==='km')mi*=0.621371;mi=Math.round(mi*100)/100;
+  var raw=String(r[cS]).trim(),t=raw.indexOf(':')>=0?parseT(raw):parseFloat(raw)||null;
+  var res=place(d,mi,t,cN>=0?r[cN]:null,null);if(res==='outside')outside++;else if(res==='dup')skipped++;else if(res==='matched')matched++;else extra++});
+ if(!matched&&!extra)return'No new runs found inside the plan dates (Dec 7, 2026 to Apr 25, 2027).'+(skipped?' '+skipped+' were already logged.':'');
+ renderWeeks();touch();
+ return'Imported '+(matched+extra)+' runs: '+matched+' matched to planned runs, '+extra+' added as bonus runs.'+(skipped?' '+skipped+' already logged.':'')+(outside?' '+outside+' outside the plan dates.':'')+' Check the matches and add work paces for workouts.'}
+$('csv').addEventListener('change',function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var m;try{m=importCSV(String(rd.result))}catch(e){m='That file could not be read as a CSV.'}$('impmsg').textContent=m};rd.readAsText(f);this.value=''});
+$('copycsv').addEventListener('click',function(){var L=[['Week','Dates','Planned run','Planned mi','Date','Actual mi','Time','Avg pace','Work pace','Notes','Mile splits']];
+ function q(v){v=String(v==null?'':v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+ for(var w=0;w<20;w++){for(var r=0;r<5;r++){var e=state.log[w+'-'+r]||{};L.push([w+1,range(w),P[w][r][0],P[w][r][1],e.d,e.mi,e.t?dur(e.t):'',e.mi&&e.t?pace(e.t/e.mi):'',e.seg?pace(e.seg):'',e.n,e.sp&&e.sp.m?e.sp.m.map(pace).join(' '):''])}
+  (state.extra[w]||[]).forEach(function(e){L.push([w+1,range(w),'Bonus run','',e.d,e.mi,e.t?dur(e.t):'',e.mi&&e.t?pace(e.t/e.mi):'','',e.n])})}
+ var txt=L.map(function(r){return r.map(q).join(',')}).join('\n'),b=this;
+ try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy log as CSV'},1600)},function(){$('impmsg').textContent='Copying was blocked by the browser.'})}catch(e){$('impmsg').textContent='Copying was blocked by the browser.'}});
+
+setTV();renderWeeks();prev=renderDash();
+if(BACKEND){$('savebtn').hidden=true;$('syncnow').hidden=false;$('gmsg').hidden=false;$('imptitle').textContent='Garmin sync';connect()}else saveUI(dirty?null:'No changes yet.');
+})();
+</script></body></html>
