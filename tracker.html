@@ -90,6 +90,7 @@ html.lg .edit,html.tv .edit{display:none!important}
 .assign{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;flex-direction:column;gap:3px;max-width:520px}
 .assign select{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
 .small{font-size:13px}
+.lrfields{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.lrfields .assign{max-width:none}.lrfields .grow{flex:1;min-width:220px;max-width:520px}.lrfields input{font-size:15px}
 @media (max-width:760px){.lrow{grid-template-columns:58px minmax(0,1fr)}}
 </style>
 <nav class="tabs" aria-label="Views"><button type="button" id="tabplan" class="on">Training</button><button type="button" id="tabruns">Logged runs</button></nav>
@@ -520,9 +521,9 @@ function renderTV(){if(!TV)return;var w=NOW,a=actual(w),p=planned(w),sx=state.sx
 // Logged runs tab: every recorded run, with a picker to assign it to a training day.
 function allRuns(){var L=[],k,w;
  for(k in state.log){var e=state.log[k],sd=iso(sched(+k.split('-')[0],+k.split('-')[1]));if(!e.mi)continue;
-  if(e.parts)e.parts.forEach(function(p,i){L.push({ref:'p'+k+'#'+i,e:p,d:p.d||sd,at:k,multi:e.parts.length,n:i+1})});else L.push({ref:'p'+k,e:e,d:e.d||sd,at:k})}
+  if(e.parts)e.parts.forEach(function(p,i){L.push({ref:'p'+k+'#'+i,e:p,d:p.d||'',sd:sd,at:k,multi:e.parts.length,n:i+1})});else L.push({ref:'p'+k,e:e,d:e.d||'',sd:sd,at:k})}
  for(w in state.extra)state.extra[w].forEach(function(e,i){if(e.mi)L.push({ref:'x'+w+'-'+i,e:e,d:e.d||'',at:null,w:+w})});
- return L.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0})}
+ return L.sort(function(a,b){var x=a.d||a.sd||'',y=b.d||b.sd||'';return x<y?1:x>y?-1:0})}
 function slotOptions(cur,d){var cw=d?weekOf(d):-1,h='<option value="bonus"'+(cur?'':' selected')+'>Bonus run (not on the plan)</option>',w,r;
  function grp(w){var o='';for(r=0;r<5;r++){var k=w+'-'+r,t=state.log[k]&&state.log[k].mi&&k!==cur,dp=dayParts(sched(w,r));
    o+='<option value="'+k+'"'+(k===cur?' selected':'')+'>'+dp[0]+' '+dp[1]+' · '+esc(P[w][r][0])+(t?' (has a run, will combine)':'')+'</option>'}
@@ -530,10 +531,10 @@ function slotOptions(cur,d){var cw=d?weekOf(d):-1,h='<option value="bonus"'+(cur
  if(cw>=0)h+=grp(cw);for(w=0;w<20;w++)if(w!==cw)h+=grp(w);return h}
 function renderLogged(){var L=allRuns(),el=$('loggedlist');$('loggedcount').textContent=L.length+' run'+(L.length===1?'':'s')+' recorded';
  if(!L.length){el.innerHTML='<p class="mute">No runs recorded yet. They appear here after a Garmin sync, an import, or logging one by hand.</p>';return}
- el.innerHTML=L.map(function(x){var e=x.e,dp=x.d?dayParts(ms(x.d)):['—','No date'],run=x.at?P[+x.at.split('-')[0]][+x.at.split('-')[1]]:null;
+ el.innerHTML=L.map(function(x){var e=x.e,dp=x.d?dayParts(ms(x.d)):['?','No date'],run=x.at?P[+x.at.split('-')[0]][+x.at.split('-')[1]]:null;
   return'<article class="lrow'+(x.at?'':' un')+'"><div class="day" style="--pc:var(--line);--pt:var(--ink)"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
   '<div class="compact"><b>'+r1(e.mi)+' mi</b>'+(e.t?'<b>'+pace(e.t/e.mi)+'/mi</b><span class="mute">'+dur(e.t)+'</span>':'')+'<span class="pill todo">'+(e.g?'From Garmin':'Entered by hand')+'</span>'+(e.sp&&e.sp.m?'<span class="pill todo">'+e.sp.m.length+' mile splits</span>':'')+(x.multi?'<span class="pill on">Run '+x.n+' of '+x.multi+' on this day</span>':'')+'</div>'+
-  '<label class="assign">Counts as<select data-move="'+x.ref+'" id="mv'+x.ref+'">'+slotOptions(x.at,x.d)+'</select></label>'+
+  '<div class="lrfields"><label class="assign">Date run<input type="date" data-date="'+x.ref+'" id="dt'+x.ref+'" value="'+esc(x.d)+'"></label><label class="assign grow">Counts as<select data-move="'+x.ref+'" id="mv'+x.ref+'">'+slotOptions(x.at,x.d||x.sd)+'</select></label></div>'+(x.d?'':'<div class="small" style="color:var(--warn);font-weight:600">No run date was recorded. Set the date it was actually run.</div>')+
   '<div class="mute small">'+(run?'Currently: '+esc(run[0])+' · target '+esc(target(run)):'Currently a bonus run, not counted against a planned day.')+'</div></div></article>'}).join('')}
 // A training day can hold several recorded runs. They are kept as parts and shown as one combined result.
 function asPart(e){return{d:e.d||null,mi:e.mi,t:e.t||null,g:e.g||null,sp:e.sp||null}}
@@ -559,7 +560,10 @@ function setTV(){var lg=location.hash==='#runs';document.documentElement.classLi
 $('tvgo').addEventListener('click',function(){location.hash='display'});
 $('tabplan').addEventListener('click',function(){location.hash='plan'});
 $('tabruns').addEventListener('click',function(){location.hash='runs'});
-$('loggedlist').addEventListener('change',function(ev){var s=ev.target.closest('[data-move]');if(s)moveRun(s.dataset.move,s.value)});
+$('loggedlist').addEventListener('change',function(ev){var s=ev.target.closest('[data-move]');if(s){moveRun(s.dataset.move,s.value);return}
+ var d=ev.target.closest('[data-date]');if(!d)return;var ref=d.dataset.date,obj=null,owner=null;
+ if(ref[0]==='x'){var p=ref.slice(1).split('-');obj=state.extra[+p[0]]&&state.extra[+p[0]][+p[1]]}else{var q=ref.slice(1).split('#');owner=state.log[q[0]];obj=q.length>1&&owner&&owner.parts?owner.parts[+q[1]]:owner;if(obj===owner)owner=null}
+ if(!obj)return;obj.d=d.value||null;if(owner)recombine(owner);renderWeeks();touch(true)});
 $('tvexit').addEventListener('click',function(){location.hash='log'});
 window.addEventListener('hashchange',setTV);
 // Keep a wall display current: roll the week and countdown over, and in the standalone build pull fresh data.
@@ -655,7 +659,7 @@ $('weeks').addEventListener('change',function(ev){var el=ev.target,f=el.dataset.
  var k=el.dataset.k||el.dataset.x;if(!k)return;var w=+k.split('-')[0],i=+k.split('-')[1];
  var e=el.dataset.k?(state.log[k]=state.log[k]||{}):state.extra[w][i],was=el.dataset.k?$('o'+k).querySelectorAll('.pill.on').length:0;
  if(el.dataset.k&&e.parts&&(f==='d'||f==='mi'||f==='t'||f==='sp'))delete e.parts;
- if(f==='sp'){var sp=v.split(/[\s,]+/).map(parseT).filter(Boolean);e.sp=sp.length?{m:sp,l:null}:null;el.value=sp.map(pace).join(' ')}else if(f==='mi'){var n=parseFloat(v);e.mi=n>0?n:null}else if(f==='t'||f==='seg'){e[f]=parseT(v);if(v&&!e[f]){el.value='';el.placeholder='Use h:mm:ss'}else if(e[f])el.value=f==='t'?dur(e[f]):pace(e[f])}else e[f]=v||null;
+ if(f==='sp'){var sp=v.split(/[\s,]+/).map(parseT).filter(Boolean);e.sp=sp.length?{m:sp,l:null}:null;el.value=sp.map(pace).join(' ')}else if(f==='mi'){var n=parseFloat(v);e.mi=n>0?n:null;if(el.dataset.k&&e.mi&&!e.d&&weekOf(iso(today()))===w){e.d=iso(today());$('d'+k).value=e.d}}else if(f==='t'||f==='seg'){e[f]=parseT(v);if(v&&!e[f]){el.value='';el.placeholder='Use h:mm:ss'}else if(e[f])el.value=f==='t'?dur(e[f]):pace(e[f])}else e[f]=v||null;
  if(el.dataset.k){if(!e.d&&!e.mi&&!e.t&&!e.seg&&!e.n&&!e.sp)delete state.log[k];$('o'+k).innerHTML=outHTML(w,i);$('c'+k).innerHTML=compactHTML(w,i);$('p'+k).innerHTML=splitsHTML(w,i);$('run'+k).classList.toggle('done',!!e.mi);if($('o'+k).querySelectorAll('.pill.on').length>was)toast(['Right on target. Nice work.','Nailed the pace.','Dialed in. That is how it is done.'][Math.floor(Math.random()*3)])}else $('runs'+w).innerHTML=runsHTML(w);
  headUpdate(w);touch()});
 $('weeks').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var w;
