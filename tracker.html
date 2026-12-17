@@ -95,7 +95,7 @@ html.lg .edit,html.tv .edit{display:none!important}
 <nav class="tabs" aria-label="Views"><button type="button" id="tabplan" class="on">Training</button><button type="button" id="tabruns">Logged runs</button></nav>
 <section class="card" id="logged" hidden>
 <div class="cardhead"><h2>Logged runs</h2><span class="mute" id="loggedcount"></span></div>
-<p class="mute" style="margin:0 0 14px">Every recorded run, newest first. Use “Counts as” to assign a run to a training day. If that day already has a run, the two swap places.</p>
+<p class="mute" style="margin:0 0 14px">Every recorded run, newest first. Use “Counts as” to assign a run to a training day. A training day can hold more than one run: assign a second run to the same day and they are combined into one result.</p>
 <div id="loggedlist"></div>
 </section>
 <section class="card edit" id="lastrun" hidden></section>
@@ -395,11 +395,13 @@ function outHTML(w,r){var run=P[w][r],e=state.log[w+'-'+r]||{},h='',pills='';
  h+=stat(r1(e.mi),'miles');
  if(e.t){var p=e.t/e.mi;h+=stat(pace(p),'avg / mile')+stat(dur(e.t),'time');if(run[2]){var j=judge(p,run[2],isQ(run[2]));pills+='<span class="pill '+j[0]+'">'+j[1]+'</span>'}}
  if(run[3]){if(e.seg){var k=judge(e.seg,run[3],true);pills+='<span class="pill '+k[0]+'">'+Z[run[3]][0]+' '+pace(e.seg)+' · '+k[1]+'</span>'}else pills+='<span class="pill todo">Add work pace</span>'}
- if(e.d&&e.d!==iso(sched(w,r))){var dp=dayParts(ms(e.d));pills+='<span class="mute ran">Ran '+dp[0]+', '+dp[1]+'</span>'}
+ pills+=ranHTML(w,r,e);
  return h+'<div class="verd">'+pills+'</div>'}
+function ranHTML(w,r,e){var ds=(e.parts?e.parts.map(function(p){return p.d}):[e.d]).filter(function(d,i,a){return d&&a.indexOf(d)===i}),h=e.parts?'<span class="pill todo">'+e.parts.length+' runs combined</span>':'';
+ if(ds.length&&!(ds.length===1&&ds[0]===iso(sched(w,r))))h+='<span class="mute ran">Ran '+ds.map(function(d){var p=dayParts(ms(d));return p[0]+', '+p[1]}).join(' and ')+'</span>';return h}
 function compactHTML(w,r){var run=P[w][r],e=state.log[w+'-'+r]||{};if(!e.mi)return'<span class="mute">Not run yet</span>';
  var h='<b>'+r1(e.mi)+' mi</b>',j=null;if(e.t){h+='<b>'+pace(e.t/e.mi)+'/mi</b>';if(run[2])j=judge(e.t/e.mi,run[2],isQ(run[2]))}
- if(!j&&run[3]&&e.seg)j=judge(e.seg,run[3],true);return h+(j?'<span class="pill '+j[0]+'">'+j[1]+'</span>':'')}
+ if(!j&&run[3]&&e.seg)j=judge(e.seg,run[3],true);return h+(j?'<span class="pill '+j[0]+'">'+j[1]+'</span>':'')+ranHTML(w,r,e)}
 function rowHTML(w,r){var run=P[w][r],k=w+'-'+r,e=state.log[k]||{},lo=iso(START+w*7*DAY),hi=iso(START+w*7*DAY+6*DAY),dp=dayParts(sched(w,r));
  return'<article class="run'+(e.mi?' done':'')+'" id="run'+k+'"><div class="day"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
  '<div class="plan"><b>'+esc(run[0])+'</b><span>Target: '+esc(target(run))+'</span></div>'+
@@ -517,29 +519,41 @@ function renderTV(){if(!TV)return;var w=NOW,a=actual(w),p=planned(w),sx=state.sx
  $('tvweek').innerHTML=h}
 // Logged runs tab: every recorded run, with a picker to assign it to a training day.
 function allRuns(){var L=[],k,w;
- for(k in state.log){var e=state.log[k];if(e.mi)L.push({ref:'p'+k,e:e,d:e.d||iso(sched(+k.split('-')[0],+k.split('-')[1])),at:k})}
+ for(k in state.log){var e=state.log[k],sd=iso(sched(+k.split('-')[0],+k.split('-')[1]));if(!e.mi)continue;
+  if(e.parts)e.parts.forEach(function(p,i){L.push({ref:'p'+k+'#'+i,e:p,d:p.d||sd,at:k,multi:e.parts.length,n:i+1})});else L.push({ref:'p'+k,e:e,d:e.d||sd,at:k})}
  for(w in state.extra)state.extra[w].forEach(function(e,i){if(e.mi)L.push({ref:'x'+w+'-'+i,e:e,d:e.d||'',at:null,w:+w})});
  return L.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0})}
 function slotOptions(cur,d){var cw=d?weekOf(d):-1,h='<option value="bonus"'+(cur?'':' selected')+'>Bonus run (not on the plan)</option>',w,r;
  function grp(w){var o='';for(r=0;r<5;r++){var k=w+'-'+r,t=state.log[k]&&state.log[k].mi&&k!==cur,dp=dayParts(sched(w,r));
-   o+='<option value="'+k+'"'+(k===cur?' selected':'')+'>'+dp[0]+' '+dp[1]+' · '+esc(P[w][r][0])+(t?' (has a run, will swap)':'')+'</option>'}
+   o+='<option value="'+k+'"'+(k===cur?' selected':'')+'>'+dp[0]+' '+dp[1]+' · '+esc(P[w][r][0])+(t?' (has a run, will combine)':'')+'</option>'}
   return'<optgroup label="Week '+(w+1)+' · '+range(w)+(w===cw?' · week of this run':'')+'">'+o+'</optgroup>'}
  if(cw>=0)h+=grp(cw);for(w=0;w<20;w++)if(w!==cw)h+=grp(w);return h}
 function renderLogged(){var L=allRuns(),el=$('loggedlist');$('loggedcount').textContent=L.length+' run'+(L.length===1?'':'s')+' recorded';
  if(!L.length){el.innerHTML='<p class="mute">No runs recorded yet. They appear here after a Garmin sync, an import, or logging one by hand.</p>';return}
  el.innerHTML=L.map(function(x){var e=x.e,dp=x.d?dayParts(ms(x.d)):['—','No date'],run=x.at?P[+x.at.split('-')[0]][+x.at.split('-')[1]]:null;
   return'<article class="lrow'+(x.at?'':' un')+'"><div class="day" style="--pc:var(--line);--pt:var(--ink)"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
-  '<div class="compact"><b>'+r1(e.mi)+' mi</b>'+(e.t?'<b>'+pace(e.t/e.mi)+'/mi</b><span class="mute">'+dur(e.t)+'</span>':'')+'<span class="pill todo">'+(e.g?'From Garmin':'Entered by hand')+'</span>'+(e.sp&&e.sp.m?'<span class="pill todo">'+e.sp.m.length+' mile splits</span>':'')+'</div>'+
+  '<div class="compact"><b>'+r1(e.mi)+' mi</b>'+(e.t?'<b>'+pace(e.t/e.mi)+'/mi</b><span class="mute">'+dur(e.t)+'</span>':'')+'<span class="pill todo">'+(e.g?'From Garmin':'Entered by hand')+'</span>'+(e.sp&&e.sp.m?'<span class="pill todo">'+e.sp.m.length+' mile splits</span>':'')+(x.multi?'<span class="pill on">Run '+x.n+' of '+x.multi+' on this day</span>':'')+'</div>'+
   '<label class="assign">Counts as<select data-move="'+x.ref+'" id="mv'+x.ref+'">'+slotOptions(x.at,x.d)+'</select></label>'+
   '<div class="mute small">'+(run?'Currently: '+esc(run[0])+' · target '+esc(target(run)):'Currently a bonus run, not counted against a planned day.')+'</div></div></article>'}).join('')}
-// Move a recorded run to a training day. A run already on that day swaps into the place this one came from.
-function moveRun(ref,dst){var A,srcK=null,srcW=null;
- if(ref[0]==='p'){srcK=ref.slice(1);A=state.log[srcK];if(!A||dst===srcK)return;delete state.log[srcK]}
- else{var p=ref.slice(1).split('-');srcW=+p[0];A=state.extra[srcW]&&state.extra[srcW][+p[1]];if(!A||dst==='bonus')return;state.extra[srcW].splice(+p[1],1)}
- function bonusWeek(e,fallback){var w=e.d?weekOf(e.d):-1;return w>=0?w:fallback}
- if(dst==='bonus'){var bw=bonusWeek(A,+srcK.split('-')[0]);delete A.seg;(state.extra[bw]=state.extra[bw]||[]).push(A)}
- else{var B=state.log[dst];state.log[dst]=A;if(!P[+dst.split('-')[0]][+dst.split('-')[1]][3])delete A.seg;
-  if(B&&B.mi){if(srcK){state.log[srcK]=B;if(!P[+srcK.split('-')[0]][+srcK.split('-')[1]][3])delete B.seg}else{var w2=bonusWeek(B,srcW);delete B.seg;(state.extra[w2]=state.extra[w2]||[]).push(B)}}}
+// A training day can hold several recorded runs. They are kept as parts and shown as one combined result.
+function asPart(e){return{d:e.d||null,mi:e.mi,t:e.t||null,g:e.g||null,sp:e.sp||null}}
+function recombine(e){var p=e.parts;if(!p||!p.length){delete e.parts;return e}
+ if(p.length===1){var o=p[0];e.d=o.d;e.mi=o.mi;e.t=o.t;if(o.g)e.g=o.g;else delete e.g;if(o.sp)e.sp=o.sp;else delete e.sp;delete e.parts;return e}
+ p.sort(function(a,b){return(a.d||'')<(b.d||'')?-1:(a.d||'')>(b.d||'')?1:0});
+ e.mi=Math.round(p.reduce(function(s,x){return s+x.mi},0)*100)/100;e.t=p.every(function(x){return x.t})?p.reduce(function(s,x){return s+x.t},0):null;e.d=p[p.length-1].d;delete e.g;
+ if(p.every(function(x){return x.sp&&x.sp.m&&x.sp.m.length}))e.sp={m:p.reduce(function(m,x){return m.concat(x.sp.m)},[]),l:null};else delete e.sp;return e}
+function takeRun(ref){if(ref[0]==='x'){var p=ref.slice(1).split('-');return state.extra[+p[0]]?state.extra[+p[0]].splice(+p[1],1)[0]:null}
+ var q=ref.slice(1).split('#'),k=q[0],e=state.log[k];if(!e)return null;
+ if(q.length>1&&e.parts){var part=e.parts.splice(+q[1],1)[0];recombine(e);return part}
+ delete state.log[k];return e}
+function putRun(dst,A,fallbackW){
+ if(dst==='bonus'){var w=A.d&&weekOf(A.d)>=0?weekOf(A.d):fallbackW;(state.extra[w]=state.extra[w]||[]).push({d:A.d||null,mi:A.mi,t:A.t||null,g:A.g||null,sp:A.sp||null,n:A.n||null});return}
+ var B=state.log[dst];
+ if(B&&B.mi){if(!B.parts)B.parts=[asPart(B)];B.parts.push(asPart(A));recombine(B);return}
+ var N=asPart(A);if(!N.g)delete N.g;if(!N.sp)delete N.sp;if(A.n||(B&&B.n))N.n=A.n||B.n;if(A.seg&&P[+dst.split('-')[0]][+dst.split('-')[1]][3])N.seg=A.seg;state.log[dst]=N}
+// Assign a recorded run to a training day. If that day already has a run, the two are combined.
+function moveRun(ref,dst){var srcK=ref[0]==='p'?ref.slice(1).split('#')[0]:null,srcW=srcK?+srcK.split('-')[0]:+ref.slice(1).split('-')[0];
+ if(dst===srcK||(ref[0]==='x'&&dst==='bonus'))return;var A=takeRun(ref);if(!A)return;putRun(dst,A,srcW);
  renderWeeks();touch(true);toast(dst==='bonus'?'Moved to bonus runs.':'Assigned to '+dayParts(sched(+dst.split('-')[0],+dst.split('-')[1])).join(' ')+'.')}
 function setTV(){var lg=location.hash==='#runs';document.documentElement.classList.toggle('lg',lg);$('logged').hidden=!lg;$('tabplan').classList.toggle('on',!lg);$('tabruns').classList.toggle('on',lg);if(lg)renderLogged();TV=location.hash==='#display';document.documentElement.classList.toggle('tv',TV);$('tvweek').hidden=!TV;$('tvexit').hidden=!TV;if(TV)renderTV()}
 $('tvgo').addEventListener('click',function(){location.hash='display'});
@@ -598,17 +612,17 @@ function askPass(t){online=false;$('passform').hidden=false;msg(t||'Enter the pa
 function push(){if(!online)return;msg('Saving…');call('save',{state:state}).then(function(){msg('All changes saved.')},function(e){if(e.message!=='auth')msg('Could not save. Changes are kept in this browser and will retry on the next edit.')})}
 // Put one run on the plan: the unlogged planned run in that week with the closest distance, otherwise a bonus run.
 function place(d,mi,t,name,gid){var w=weekOf(d);if(w<0)return'outside';var dup=false,i,e;
- for(i=0;i<5;i++){e=state.log[w+'-'+i];if(e&&e.d===d&&Math.abs((e.mi||0)-mi)<0.06){dup=true;if(gid)e.g=gid}}
+ for(i=0;i<5;i++){e=state.log[w+'-'+i];if(e&&e.d===d&&Math.abs((e.mi||0)-mi)<0.06&&!e.parts){dup=true;if(gid)e.g=gid}if(e&&e.parts&&e.parts.some(function(p){return p.d===d&&Math.abs(p.mi-mi)<0.06}))dup=true}
  (state.extra[w]||[]).forEach(function(x){if(x.d===d&&Math.abs((x.mi||0)-mi)<0.06){dup=true;if(gid)x.g=gid}});if(dup)return'dup';
  var best=-1,bd=1e9;for(i=0;i<5;i++){e=state.log[w+'-'+i];if(e&&e.mi)continue;var df=Math.abs(P[w][i][1]-mi);if(df<bd&&df<=Math.max(1.5,P[w][i][1]*0.2)){bd=df;best=i}}
  if(best>=0){var o=state.log[w+'-'+best]||{};o.d=d;o.mi=mi;o.t=t;if(gid)o.g=gid;state.log[w+'-'+best]=o;return'matched'}
  (state.extra[w]=state.extra[w]||[]).push({d:d,mi:mi,t:t,n:name?String(name).slice(0,80):null,g:gid||null});return'extra'}
 function mergeRuns(runs){var n=0,byG={},w0,r0,k0;
- for(k0 in state.log)if(state.log[k0].g)byG[state.log[k0].g]=state.log[k0];
  (runs||[]).forEach(function(r){var id=String(r.activity_id);if(state.seen[id])return;
  var res=place(String(r.run_date),Math.round(Number(r.miles)*100)/100,r.seconds?Number(r.seconds):null,r.name,id);state.seen[id]=1;if(res==='matched'||res==='extra')n++});
- for(k0 in state.log)if(state.log[k0].g)byG[state.log[k0].g]=state.log[k0];
- var sp=0;(runs||[]).forEach(function(r){var e=byG[String(r.activity_id)];if(e&&!e.sp&&r.splits&&r.splits.m&&r.splits.m.length){e.sp={m:r.splits.m,l:r.splits.l||null};sp++}});
+ for(k0 in state.log){var E=state.log[k0];if(E.g)byG[E.g]=[E,null];(E.parts||[]).forEach(function(p){if(p.g)byG[p.g]=[p,E]})}
+ for(w0 in state.extra)state.extra[w0].forEach(function(x){if(x.g)byG[x.g]=[x,null]});
+ var sp=0;(runs||[]).forEach(function(r){var t=byG[String(r.activity_id)];if(t&&!t[0].sp&&r.splits&&r.splits.m&&r.splits.m.length){t[0].sp={m:r.splits.m,l:r.splits.l||null};if(t[1])recombine(t[1]);sp++}});
  if(n||sp){renderWeeks();touch()}return n}
 function syncMsg(ls,n){if(!ls){$('gmsg').textContent='Garmin has not been synced yet.';return}
  var when=new Date(ls.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -640,6 +654,7 @@ $('weeks').addEventListener('change',function(ev){var el=ev.target,f=el.dataset.
  if(el.dataset.sx){var s=state.sx[el.dataset.sx]=state.sx[el.dataset.sx]||{};s[f]=el.checked;touch();return}
  var k=el.dataset.k||el.dataset.x;if(!k)return;var w=+k.split('-')[0],i=+k.split('-')[1];
  var e=el.dataset.k?(state.log[k]=state.log[k]||{}):state.extra[w][i],was=el.dataset.k?$('o'+k).querySelectorAll('.pill.on').length:0;
+ if(el.dataset.k&&e.parts&&(f==='d'||f==='mi'||f==='t'||f==='sp'))delete e.parts;
  if(f==='sp'){var sp=v.split(/[\s,]+/).map(parseT).filter(Boolean);e.sp=sp.length?{m:sp,l:null}:null;el.value=sp.map(pace).join(' ')}else if(f==='mi'){var n=parseFloat(v);e.mi=n>0?n:null}else if(f==='t'||f==='seg'){e[f]=parseT(v);if(v&&!e[f]){el.value='';el.placeholder='Use h:mm:ss'}else if(e[f])el.value=f==='t'?dur(e[f]):pace(e[f])}else e[f]=v||null;
  if(el.dataset.k){if(!e.d&&!e.mi&&!e.t&&!e.seg&&!e.n&&!e.sp)delete state.log[k];$('o'+k).innerHTML=outHTML(w,i);$('c'+k).innerHTML=compactHTML(w,i);$('p'+k).innerHTML=splitsHTML(w,i);$('run'+k).classList.toggle('done',!!e.mi);if($('o'+k).querySelectorAll('.pill.on').length>was)toast(['Right on target. Nice work.','Nailed the pace.','Dialed in. That is how it is done.'][Math.floor(Math.random()*3)])}else $('runs'+w).innerHTML=runsHTML(w);
  headUpdate(w);touch()});
