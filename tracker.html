@@ -78,6 +78,26 @@ button:hover{border-color:var(--accent)}
 .nx span{font-size:13px;font-weight:600;color:var(--mute)}
 .nx.hot{background:var(--sun);border-color:var(--sun);color:#101a3a}.nx.hot span{color:#3b3410}
 </style>
+<style>
+.tabs{display:flex;gap:8px}
+.tabs button{padding:9px 20px;font-size:16px}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+html.tv .tabs,html.lg #tvside{display:none}
+html.lg .edit,html.tv .edit{display:none!important}
+#loggedlist{display:flex;flex-direction:column;gap:12px}
+.lrow{display:grid;grid-template-columns:78px minmax(0,1fr);background:var(--card);border:1.5px solid var(--good);border-radius:16px;overflow:hidden}
+.lrow.un{border-color:var(--line);border-style:dashed}
+.assign{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;flex-direction:column;gap:3px;max-width:520px}
+.assign select{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
+.small{font-size:13px}
+@media (max-width:760px){.lrow{grid-template-columns:58px minmax(0,1fr)}}
+</style>
+<nav class="tabs" aria-label="Views"><button type="button" id="tabplan" class="on">Training</button><button type="button" id="tabruns">Logged runs</button></nav>
+<section class="card" id="logged" hidden>
+<div class="cardhead"><h2>Logged runs</h2><span class="mute" id="loggedcount"></span></div>
+<p class="mute" style="margin:0 0 14px">Every recorded run, newest first. Use “Counts as” to assign a run to a training day. If that day already has a run, the two swap places.</p>
+<div id="loggedlist"></div>
+</section>
 <section class="card edit" id="lastrun" hidden></section>
 <section class="card edit" id="nextrun"></section>
 
@@ -436,7 +456,7 @@ function renderDash(){var s=stats(),days=Math.round((RACE-today())/DAY);
  $('bibnum').textContent=days>0?days:days===0?'GO':'✓';$('biblabel').textContent=days>0?'DAYS TO GO':days===0?'RACE DAY':'RACE RUN';
  var pct=Math.min(100,s.tot/s.planTot*100);$('roadfill').style.width=pct+'%';$('runner').style.left='max(22px, min(calc(100% - 22px), '+pct+'%))';
  $('roadtxt').textContent=r1(s.tot)+' of '+r1(s.planTot)+' miles banked · '+Math.round(pct)+'%';
- renderChart();renderCal();renderLast();renderNext();renderTV();return{weeks:s.weeks}}
+ renderChart();renderCal();renderLast();renderNext();renderTV();if(document.documentElement.classList.contains('lg'))renderLogged();return{weeks:s.weeks}}
 
 // Calendar: one row per plan week (Monday to Sunday), each logged run on its date with distance and pace zone.
 var ZS={R:['Recovery','R'],E:['Easy','E'],L:['Long easy','L'],S:['Steady','S'],M:['Marathon pace','MP'],T:['Threshold','T'],K:['10k','10k'],X:['Race','RACE']};
@@ -454,7 +474,7 @@ function renderCal(){var t=new Date(today()),lo=2026*12+11,hi=2027*12+3;
     c='<button type="button" class="cr z'+(z||'H')+(e&&e.mi?' did':'')+'" data-go="'+w+'-'+r+'" title="'+esc(run[0]+' · '+target(run))+'">'+(e&&e.mi?'✓ ':'')+run[1]+'<span class="lg"> mi</span><small><span class="lg">'+esc(zs[0])+(z?' · '+pace(Z[z][1])+'–'+pace(Z[z][2]):'')+'</span><span class="sm">'+esc(zs[1])+'</span></small></button>'}
    h+='<div class="cd'+(dt.getUTCMonth()!==m?' out':'')+(id===tod?' today':'')+'"><span>'+dt.getUTCDate()+'</span>'+c+'</div>'}}
  $('calgrid').innerHTML=h}
-function goRun(k){var el=$('run'+k);if(!el)return;if(TV)location.hash='log';el.closest('details.wk').open=true;$('more'+k).open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}
+function goRun(k){var el=$('run'+k);if(!el)return;if(TV||document.documentElement.classList.contains('lg')){location.hash='plan';setTV()}el.closest('details.wk').open=true;$('more'+k).open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}
 $('calgrid').addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(b)goRun(b.dataset.go)});
 // Recap of the most recently completed planned run.
 function renderLast(){var best=null,k;
@@ -495,8 +515,37 @@ function renderTV(){if(!TV)return;var w=NOW,a=actual(w),p=planned(w),sx=state.sx
   var ss=done?splitSummary(w,r):'';h+='<div class="tvrun'+(done?' done':r===next?' next':'')+'"><div class="dot">'+(done?'✓':r+1)+'</div><div><b>'+esc(run[0])+'</b><span>'+esc(ss||target(run))+'</span></div><div class="tvres">'+res+'</div></div>'}
  h+='<div class="tvchips">'+['Lift 1','Lift 2','Yoga'].map(function(n,i){return'<span'+(sx[['l1','l2','y'][i]]?' class="done">✓ ':'>')+n+'</span>'}).join('')+'</div>';
  $('tvweek').innerHTML=h}
-function setTV(){TV=location.hash==='#display';document.documentElement.classList.toggle('tv',TV);$('tvweek').hidden=!TV;$('tvexit').hidden=!TV;if(TV)renderTV()}
+// Logged runs tab: every recorded run, with a picker to assign it to a training day.
+function allRuns(){var L=[],k,w;
+ for(k in state.log){var e=state.log[k];if(e.mi)L.push({ref:'p'+k,e:e,d:e.d||iso(sched(+k.split('-')[0],+k.split('-')[1])),at:k})}
+ for(w in state.extra)state.extra[w].forEach(function(e,i){if(e.mi)L.push({ref:'x'+w+'-'+i,e:e,d:e.d||'',at:null,w:+w})});
+ return L.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0})}
+function slotOptions(cur,d){var cw=d?weekOf(d):-1,h='<option value="bonus"'+(cur?'':' selected')+'>Bonus run (not on the plan)</option>',w,r;
+ function grp(w){var o='';for(r=0;r<5;r++){var k=w+'-'+r,t=state.log[k]&&state.log[k].mi&&k!==cur,dp=dayParts(sched(w,r));
+   o+='<option value="'+k+'"'+(k===cur?' selected':'')+'>'+dp[0]+' '+dp[1]+' · '+esc(P[w][r][0])+(t?' (has a run, will swap)':'')+'</option>'}
+  return'<optgroup label="Week '+(w+1)+' · '+range(w)+(w===cw?' · week of this run':'')+'">'+o+'</optgroup>'}
+ if(cw>=0)h+=grp(cw);for(w=0;w<20;w++)if(w!==cw)h+=grp(w);return h}
+function renderLogged(){var L=allRuns(),el=$('loggedlist');$('loggedcount').textContent=L.length+' run'+(L.length===1?'':'s')+' recorded';
+ if(!L.length){el.innerHTML='<p class="mute">No runs recorded yet. They appear here after a Garmin sync, an import, or logging one by hand.</p>';return}
+ el.innerHTML=L.map(function(x){var e=x.e,dp=x.d?dayParts(ms(x.d)):['—','No date'],run=x.at?P[+x.at.split('-')[0]][+x.at.split('-')[1]]:null;
+  return'<article class="lrow'+(x.at?'':' un')+'"><div class="day" style="--pc:var(--line);--pt:var(--ink)"><b>'+dp[0]+'</b><span>'+dp[1]+'</span></div><div class="rbody">'+
+  '<div class="compact"><b>'+r1(e.mi)+' mi</b>'+(e.t?'<b>'+pace(e.t/e.mi)+'/mi</b><span class="mute">'+dur(e.t)+'</span>':'')+'<span class="pill todo">'+(e.g?'From Garmin':'Entered by hand')+'</span>'+(e.sp&&e.sp.m?'<span class="pill todo">'+e.sp.m.length+' mile splits</span>':'')+'</div>'+
+  '<label class="assign">Counts as<select data-move="'+x.ref+'" id="mv'+x.ref+'">'+slotOptions(x.at,x.d)+'</select></label>'+
+  '<div class="mute small">'+(run?'Currently: '+esc(run[0])+' · target '+esc(target(run)):'Currently a bonus run, not counted against a planned day.')+'</div></div></article>'}).join('')}
+// Move a recorded run to a training day. A run already on that day swaps into the place this one came from.
+function moveRun(ref,dst){var A,srcK=null,srcW=null;
+ if(ref[0]==='p'){srcK=ref.slice(1);A=state.log[srcK];if(!A||dst===srcK)return;delete state.log[srcK]}
+ else{var p=ref.slice(1).split('-');srcW=+p[0];A=state.extra[srcW]&&state.extra[srcW][+p[1]];if(!A||dst==='bonus')return;state.extra[srcW].splice(+p[1],1)}
+ function bonusWeek(e,fallback){var w=e.d?weekOf(e.d):-1;return w>=0?w:fallback}
+ if(dst==='bonus'){var bw=bonusWeek(A,+srcK.split('-')[0]);delete A.seg;(state.extra[bw]=state.extra[bw]||[]).push(A)}
+ else{var B=state.log[dst];state.log[dst]=A;if(!P[+dst.split('-')[0]][+dst.split('-')[1]][3])delete A.seg;
+  if(B&&B.mi){if(srcK){state.log[srcK]=B;if(!P[+srcK.split('-')[0]][+srcK.split('-')[1]][3])delete B.seg}else{var w2=bonusWeek(B,srcW);delete B.seg;(state.extra[w2]=state.extra[w2]||[]).push(B)}}}
+ renderWeeks();touch(true);toast(dst==='bonus'?'Moved to bonus runs.':'Assigned to '+dayParts(sched(+dst.split('-')[0],+dst.split('-')[1])).join(' ')+'.')}
+function setTV(){var lg=location.hash==='#runs';document.documentElement.classList.toggle('lg',lg);$('logged').hidden=!lg;$('tabplan').classList.toggle('on',!lg);$('tabruns').classList.toggle('on',lg);if(lg)renderLogged();TV=location.hash==='#display';document.documentElement.classList.toggle('tv',TV);$('tvweek').hidden=!TV;$('tvexit').hidden=!TV;if(TV)renderTV()}
 $('tvgo').addEventListener('click',function(){location.hash='display'});
+$('tabplan').addEventListener('click',function(){location.hash='plan'});
+$('tabruns').addEventListener('click',function(){location.hash='runs'});
+$('loggedlist').addEventListener('change',function(ev){var s=ev.target.closest('[data-move]');if(s)moveRun(s.dataset.move,s.value)});
 $('tvexit').addEventListener('click',function(){location.hash='log'});
 window.addEventListener('hashchange',setTV);
 // Keep a wall display current: roll the week and countdown over, and in the standalone build pull fresh data.
